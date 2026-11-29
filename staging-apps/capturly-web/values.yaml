@@ -148,6 +148,12 @@ staging-app:
         key: 0670e723-74b9-4f30-8587-b48001674110
       - name: AUTH_APPLE_SECRET
         key: 0cb95310-0d30-442a-9856-b48001674165
+      # Sign in with Apple signing key: mints client secrets for the web and
+      # iOS clients (native token exchange + revocation on account deletion).
+      - name: AUTH_APPLE_PRIVATE_KEY
+        key: c64d6f83-129e-4019-bfcc-b511015b0d98
+      - name: AUTH_APPLE_KEY_ID
+        key: 010d6f2b-c6fc-463a-909c-b511015a87f6
       # Abuse-report notifications (App Store guideline 1.2) land here.
       - name: SUPPORT_EMAIL
         key: 2cc4c3a0-5d38-4267-be75-b4810019561f
