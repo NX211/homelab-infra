@@ -107,26 +107,41 @@ spec:
                       - name: DOCKER_CONFIG
                         value: /var/run/chains-creds
           status: {}
+  # Finished runs must be pruned. Each PipelineRun that binds a workspace owns
+  # its PVC through a controller ownerReference (blockOwnerDeletion: true), so
+  # the PVC lives exactly as long as the run does. Fourteen finished runs from
+  # late July were still holding ~100Gi of local-path workspaces six weeks
+  # later. Failed runs also leave failed pods behind, and KubePodNotReady pages
+  # on those every 12h until the run is deleted.
+  #
+  # Pruning aggressively is safe because run history is deliberately not stored
+  # in these objects: Results is disabled below, and history/evidence come from
+  # Loki, `tkn`, and Chains -> Rekor (design §3).
+  #
+  # The job-based `pruner` has never worked on operator v0.78 (still true in
+  # v0.78.3). hack/fetch-releases.sh copies the pruner's RBAC into
+  # kodata/tekton-pruner and then fetches the event-based pruner release into
+  # the same directory, which wipes it first. So the job pruner's installer set
+  # ships the event-based pruner's controller and webhook instead of the
+  # `tekton-resource-pruner` ServiceAccount. Its CronJob can never create a pod,
+  # and the installer set deadlocks on its own ConfigMap-validating webhook
+  # before the webhook's Service exists.
+  #
+  # The event-based `tektonpruner` installs through its own reconciler, which
+  # creates the config ConfigMap before the webhook, so use that instead. The
+  # operator refuses to run both.
   pruner:
-    # The operator's default is keep: 100 per namespace, which on a homelab
-    # cadence means nothing is ever pruned -- these namespaces hold 9 and 14
-    # runs, so the job runs daily and deletes nothing.
-    #
-    # That matters more than tidiness. Each PipelineRun that binds a workspace
-    # owns its PVC through a controller ownerReference (blockOwnerDeletion:
-    # true), so the PVC lives exactly as long as the run does. Fourteen finished
-    # runs from late July were still holding ~100Gi of local-path workspaces
-    # six weeks later. Pruning the run garbage-collects the PVC with it.
-    #
-    # Keeping 5 is safe here because run history is deliberately not stored in
-    # these objects: Results is disabled below, and history/evidence come from
-    # Loki, `tkn`, and Chains -> Rekor (design §3).
+    disabled: true
+  tektonpruner:
     disabled: false
-    schedule: "0 8 * * *"
-    keep: 5
-    resources:
-      - pipelinerun
-      - taskrun
+    global-config:
+      enforcedConfigLevel: global
+      # Keep the last 5 successful and failed runs per Pipeline/Task, and
+      # delete anything finished more than a day ago regardless. The TTL also
+      # bounds how long a failed run's pod keeps an alert firing.
+      successfulHistoryLimit: 5
+      failedHistoryLimit: 5
+      ttlSecondsAfterFinished: 86400
   result:
     # Disabled: the operator creates the Results postgres PVC with
     # storageClassName="" (opts out of dynamic provisioning), so it never binds
