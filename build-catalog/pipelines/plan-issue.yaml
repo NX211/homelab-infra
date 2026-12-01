@@ -203,6 +203,11 @@ spec:
                                  env=genv, capture_output=True, text=True)
               if r.returncode:
                   sys.exit("::error:: clone failed: " + r.stderr.replace(auth, "***")[-500:])
+              # The app commit the plan is drafted against: the build compares it
+              # with the default branch and parks a plan whose files moved since.
+              asha = subprocess.run(["git", "-C", os.path.join(ws, "app"), "rev-parse", "HEAD"],
+                                    capture_output=True, text=True, check=True).stdout.strip()
+              open(os.path.join(ws, "app-sha"), "w").write(asha)
 
               # The org's engineering standards, which the app's CLAUDE.md defers
               # to. Read-only token for that one repo; the commit is recorded so
@@ -461,9 +466,14 @@ spec:
                   open(os.path.join(ws, "invalid-plan"), "w").write("credential-shaped content")
                   sys.exit("::error:: PLAN.md contains credential-shaped content — refusing to publish")
               digest = hashlib.sha256(plan.encode()).hexdigest()[:12]
-              fsha = open(os.path.join(ws, "framework-sha")).read().strip()[:40]
+              f = os.path.join(ws, "framework-sha")
+              fsha = "" if os.path.islink(f) or not os.path.isfile(f) else open(f).read(64).strip()[:40]
               if not re.fullmatch(r"[0-9a-f]{40}", fsha):
                   sys.exit("::error:: framework-sha missing or malformed")
+              f = os.path.join(ws, "app-sha")
+              asha = "" if os.path.islink(f) or not os.path.isfile(f) else open(f).read(64).strip()[:40]
+              if not re.fullmatch(r"[0-9a-f]{40}", asha):
+                  sys.exit("::error:: app-sha missing or malformed")
 
               def b64url(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
               def jwt():
@@ -498,7 +508,7 @@ spec:
               # Re-read the body now: the operator may have edited it while the
               # agent ran, and only the plan block is ours to replace.
               body = call("GET", f"/repos/{org}/{repo}/issues/{issue}", itok).get("body") or ""
-              block = (f"<!-- plan:start run={run} sha={digest} framework={fsha[:12]} -->\n## Plan\n\n{plan}\n\n"
+              block = (f"<!-- plan:start run={run} sha={digest} framework={fsha[:12]} base={asha} -->\n## Plan\n\n{plan}\n\n"
                        f"<sub>Drafted by the plan lane, run `{run}`, against framework `{fsha[:12]}`. Edit freely between the plan markers; "
                        f"the build reads this block as it stands when the card moves to Build approved.</sub>\n<!-- plan:end -->")
               start, end = body.find("<!-- plan:start"), body.find("<!-- plan:end -->")

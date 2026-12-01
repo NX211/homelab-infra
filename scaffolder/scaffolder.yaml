@@ -158,7 +158,7 @@ spec:
       remoteRef: { key: 0b01607c-cdef-4c1d-a5fa-b499004e3611 }   # SCAFFOLDER_GITHUB_APP_PRIVATE_KEY
 ---
 # Build App (coreyalan-builder, ID 5401008): Contents + Pull requests write on
-# capturly.app, dispatchr.social and jlshaw.link only, no Workflows permission
+# the app repos it is installed on (its installation settings are the list), no Workflows permission
 # (so a build can never change .github/workflows). implement-spec PLAN MODE
 # publishes with it instead of the org-wide Scaffolder App.
 apiVersion: external-secrets.io/v1

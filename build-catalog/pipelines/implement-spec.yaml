@@ -461,6 +461,11 @@ spec:
 
               git clone --depth 1 --branch "$BASE_BRANCH" \
                 "https://github.com/$GH_ORG/$REPO.git" app
+              # The base branch's changesets, before any lane branch is checked
+              # out: implement's changeset gate needs the build to add one.
+              if [ "$PLAN_MODE" = "true" ] && [ -f app/.changeset/config.json ]; then
+                (cd app/.changeset && ls -1 -- *.md 2>/dev/null || true) > base-changesets
+              fi
 
               # Eval mode: replace the spec with the case's pinned slice. Only a
               # raw file from the platform-infra repo is accepted, so an eval
@@ -495,11 +500,11 @@ spec:
               # issue (comments, other body text) reaches the agent. PLAN.md sits
               # beside the clone, not in it, so it is never committed.
               if [ "$PLAN_MODE" = "true" ]; then
-                CARD_TOKEN="$(mint_repo_token "$GH_ORG" "$REPO" '{"organization_projects":"write","issues":"read"}')"
-                CARD_TOKEN="$CARD_TOKEN" GH_ORG="$GH_ORG" REPO="$REPO" ISSUE="$ISSUE" ITEM_ID="$ITEM_ID" \
+                CARD_TOKEN="$(mint_repo_token "$GH_ORG" "$REPO" '{"organization_projects":"write","issues":"read","contents":"read"}')"
+                CARD_TOKEN="$CARD_TOKEN" GH_ORG="$GH_ORG" REPO="$REPO" ISSUE="$ISSUE" ITEM_ID="$ITEM_ID" BASE_BRANCH="$BASE_BRANCH" \
                 PLAN_EDITORS="$PLAN_EDITORS" SHA_OUT="$(results.plan-sha.path)" TITLE_OUT="$(results.issue-title.path)" \
                   python3 - <<'PLPY'
-              import hashlib, json, os, re, sys, urllib.request
+              import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
               org, repo, issue, item = os.environ["GH_ORG"], os.environ["REPO"], int(os.environ["ISSUE"]), os.environ["ITEM_ID"]
               tok = os.environ["CARD_TOKEN"]
               BOT = {"coreyalan-scaffolder", "coreyalan-scaffolder[bot]"}
@@ -555,6 +560,39 @@ spec:
               open(os.environ["SHA_OUT"], "w").write(digest)
               open(os.environ["TITLE_OUT"], "w").write(re.sub(r"[\x00-\x1f]", " ", iss.get("title") or "")[:200])
               print(f"plan frozen: {digest} (drafted {drafted or '?'}, {'edited by the operator' if drafted and drafted != digest else 'as drafted'}), last editor {editor}")
+
+              # Park before agent spend if the default branch changed a file the plan
+              # names since base=. Skipped for operator-edited plans and pre-base= markers.
+              base = (re.search(r"\bbase=([0-9a-f]{40})\b", marker) or [None, ""])[1]
+              if base and drafted == digest:
+                  branch = os.environ["BASE_BRANCH"]
+                  def rest(path):
+                      req = urllib.request.Request("https://api.github.com/repos/" + path,
+                          headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
+                      return json.load(urllib.request.urlopen(req, timeout=30))
+                  # Full paths only (a bare `index.ts` would match every directory);
+                  # route groups like (auth), an optional ./ and :line[:col] suffixes.
+                  named = {m.removeprefix("./") for m in re.findall(
+                      r"`((?:\./)?[\w.@()\[\]+~-]+/[\w.@()\[\]/+~-]+\.[A-Za-z0-9]+)(?::\d+(?:[-:]\d+)*)?`", plan)}
+                  try:
+                      cmp = rest(f"{org}/{repo}/compare/{base}...{branch}")
+                  except urllib.error.HTTPError as e:
+                      if e.code in (404, 422):
+                          park(f"the plan's base commit {base[:12]} is no longer on {branch} — move the card to Replan to refresh it")
+                      raise
+                  files = cmp.get("files") or []
+                  if len(files) < 300:
+                      moved = {p for f in files for p in (f["filename"], f.get("previous_filename")) if p}
+                      hit = sorted(moved & named)
+                  else:
+                      # The compare lists at most 300 files: ask per named path instead.
+                      since = cmp["base_commit"]["commit"]["committer"]["date"]
+                      hit = sorted(n for n in named if any(c["sha"] != base for c in rest(
+                          f"{org}/{repo}/commits?sha={urllib.parse.quote(branch)}&path={urllib.parse.quote(n)}&since={since}&per_page=2")))
+                  if hit:
+                      park(f"{branch} changed {', '.join(hit[:5])}{' and more' if len(hit) > 5 else ''} since this plan "
+                           f"was drafted (base {base[:12]}, {cmp.get('ahead_by', '?')} commits) — move the card to Replan to refresh it")
+                  print(f"plan base {base[:12]}: {cmp.get('ahead_by', 0)} commits since, none touching the plan's files")
 
               field = card["project"]["field"]
               building = next(o["id"] for o in field["options"] if o["name"] == "Building")
@@ -2383,9 +2421,21 @@ spec:
                   )"
                 fi
                 local tf; tf="$(git ls-files '*.test.*' '*.spec.*' | wc -l | tr -d ' ')"
-                GATES_VERDICT="$(python3 - "$lint" "$types" "$tests" "$tf" "$spec" "${WS}" "$checks" <<'GPY'
+                # Plan mode on a Changesets repo: a PR without a new changeset
+                # releases nothing.
+                local changeset=skip
+                if [ -f "${WS}/base-changesets" ] && [ ! -L "${WS}/base-changesets" ]; then
+                  changeset=fail
+                  for f in .changeset/*.md; do
+                    n="${f#.changeset/}"
+                    if [ -f "$f" ] && [ "$n" != README.md ] && ! grep -qxF -- "$n" "${WS}/base-changesets"; then
+                      changeset=pass
+                    fi
+                  done
+                fi
+                GATES_VERDICT="$(python3 - "$lint" "$types" "$tests" "$tf" "$spec" "${WS}" "$checks" "$changeset" <<'GPY'
               import json, sys
-              lint, types, tests, tf, spec, ws, checks = sys.argv[1:8]
+              lint, types, tests, tf, spec, ws, checks, changeset = sys.argv[1:9]
               base = json.load(open(f"{ws}/.implement/baseline.json"))
               ok = True
               # No worse than baseline: a gate may fail only if it already
@@ -2398,7 +2448,7 @@ spec:
                   ok = False
               # Traceability is absolute, not baseline-relative: the agent owns
               # writing REQ-referencing tests for whatever it implements.
-              if spec == "fail":
+              if spec == "fail" or changeset == "fail":
                   ok = False
               # Repo-local gates: no worse than baseline, same rule as lint and
               # tests. A gate the app was already failing before this run does
@@ -2409,7 +2459,7 @@ spec:
               if regressed:
                   ok = False
               json.dump({"lint": lint, "typeCheck": types, "tests": tests,
-                         "specTraceability": spec, "checks": now,
+                         "specTraceability": spec, "changeset": changeset, "checks": now,
                          "checksRegressed": regressed,
                          "testFiles": int(tf), "verdict": "pass" if ok else "fail"},
                         open(f"{ws}/.implement/gates.json", "w"))
@@ -2902,7 +2952,7 @@ spec:
                 claude -p "$(cat <<'RPROMPT'
               You are continuing work in this application repository. A separate
               verification pass found problems with the current state. Read:
-                - ../.implement/gates.json    lint/type-check/test verdicts
+                - ../.implement/gates.json    lint/type-check/test/changeset verdicts
                 - ../.implement/verify.json   the verifier's findings, with evidence
                 - ../RUN.md and the spec it names, for what the app must do
 
@@ -3533,6 +3583,9 @@ spec:
               lines.append(f"| test files | {g.get('testFiles','?')} (baseline {r.get('baseline',{}).get('testFiles','?')}) |")
               lines.append(f"| app boot | {'healthy' if b.get('bootOk') else 'did not boot'} |")
               lines.append(f"| spec traceability | {g.get('specTraceability','skip')} |")
+              if g.get("changeset", "skip") != "skip":
+                  lines.append(f"| changeset | {icon.get(g['changeset'], g['changeset'])}"
+                               + (" — none added, so merging releases nothing" if g["changeset"] == "fail" else "") + " |")
               checks = g.get("checks") or {}
               if checks:
                   red = [k.replace("check-", "") for k, val in checks.items() if val == "fail"]
