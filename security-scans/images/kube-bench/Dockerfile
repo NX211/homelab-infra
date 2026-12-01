@@ -5,7 +5,7 @@
 # Ubuntu rather than the upstream Alpine image: the k3s checks read k3s's startup
 # arguments from the node's journal, and an Alpine image has no journalctl that
 # can read it. Without one, those checks print a passing default instead.
-FROM docker.io/library/golang:1.26.5@sha256:705e964a93a2fd2e75c7d59bb7d781b57e30f12293ffde5175c69229e18fb678 AS build
+FROM docker.io/library/golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS build
 ARG KUBE_BENCH_COMMIT=e278a5915a982f2756026de6e2f9ca77077ef9f9
 ADD --checksum=sha256:88a07d82f1b444448e2653798852d42e223262540423723f3cc3a867a95eba83 \
     https://github.com/aquasecurity/kube-bench/archive/${KUBE_BENCH_COMMIT}.tar.gz /tmp/src.tgz
