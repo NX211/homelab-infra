@@ -276,11 +276,8 @@ ipAllowList:
     # Standing reviewer host: a fixed operator address that should not lapse,
     # unlike the per-reviewer, expiring coreyalan review-access grants.
     - 107.204.113.94/32
-# Staging demo data (templates/seed-job.yaml). PostSync, after migrate and a
-# healthy app; re-runs when the migration digest or runId changes. Runs the
-# app's create-only a11y fixture catalogue from the migration image (the app
-# has no seed scripts since v0.22.0); it turns the owner switches on only while
-# the features row is all off, and from that image runs only on APP_ENV=staging.
+# Staging demo data (templates/seed-job.yaml): the app's create-only a11y
+# fixture catalogue from the migration image; runs only on APP_ENV=staging.
 seed:
   runId: "3"
   command: ["node", "seed/fixtures.mts"]
