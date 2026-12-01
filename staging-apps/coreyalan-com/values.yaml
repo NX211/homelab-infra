@@ -118,6 +118,12 @@ staging-app:
       value: https://staging.capturly.app/api/internal/email-event
     - name: WEBHOOK_FORWARD_CAPTURLY_TAG
       value: capturly-transactional
+    # Staging showcase (the app defaults to prod). The demo host is the staging
+    # tenant's; it has no DNS or route yet.
+    - name: SHOWCASE_API_URL
+      value: https://staging.showcase.coreyalan.com
+    - name: SHOWCASE_DEMO_HOST
+      value: staging-demos.coreyalan.dev
   envFrom:
     - secretRef:
         name: coreyalan-staging-secrets
@@ -303,6 +309,12 @@ staging-app:
       # env var name; same bytes). See COREYALAN_INTEGRATION_TODO.md.
       - name: WEBHOOK_FORWARD_CAPTURLY_SECRET
         key: ba2df9be-10be-478c-b213-b4560163cdd2
+      # Staging showcase tenant key (copy of SHOWCASE_TENANT0_API_KEY) and
+      # the signing secret of its coreyalan webhook endpoint.
+      - name: SHOWCASE_API_KEY
+        key: d2907e72-1c0e-424e-bb86-b5130152262b
+      - name: SHOWCASE_WEBHOOK_SECRET
+        key: 8957452b-bad3-4ebb-8111-b51301522669
   resources:
     requests:
       cpu: 100m
