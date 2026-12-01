@@ -280,7 +280,7 @@ ipAllowList:
 # healthy app; re-runs when the migration digest or runId changes. Runs the
 # app's create-only a11y fixture catalogue from the migration image (the app
 # has no seed scripts since v0.22.0); it turns the owner switches on only while
-# the features row is all off, and refuses APP_ENV=production.
+# the features row is all off, and from that image runs only on APP_ENV=staging.
 seed:
   runId: "3"
   command: ["node", "seed/fixtures.mts"]

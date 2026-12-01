@@ -61,14 +61,15 @@ migration:
 # Staging demo-data seed (PostSync Job). Off by default: sample data belongs
 # only in staging, and only where an app has a seed script that is safe to
 # re-run. Defaults to the migration image, which already carries the schema
-# package. Seed credentials come from the app's ExternalSecret via envFrom, so
-# nothing secret is ever written here.
+# package. Anything secret it needs comes from the app's ExternalSecret via
+# envFrom, so nothing secret is ever written here.
 seed:
   enabled: false
   # Override only if the seed lives in a different image than the migrations.
   repository: ""
   digest: ""
-  command: ["npx", "tsx", "prisma/seed-staging.ts"]
+  # The app's own seed command; no default, since none is shared across apps.
+  command: []
   # Bump to force a re-seed without a new image digest.
   runId: "1"
   ttlSecondsAfterFinished: 600

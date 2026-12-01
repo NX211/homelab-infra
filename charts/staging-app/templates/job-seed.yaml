@@ -1,5 +1,6 @@
 ---
 {{- if .Values.seed.enabled }}
+{{- if not .Values.seed.command }}{{ fail "seed.enabled needs seed.command" }}{{- end }}
 {{- /*
 Staging demo-data seed. Opt-in per app and off by default, because sample data
 must never reach an environment that isn't staging.
