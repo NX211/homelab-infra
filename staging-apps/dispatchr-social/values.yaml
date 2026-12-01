@@ -200,8 +200,6 @@ staging-app:
         key: b67c88e5-27cc-454a-8b33-b423018abbda
       - name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
         key: c0a65c7c-7c69-4375-8f74-b423018ae494
-      - name: CHATWOOT_IDENTITY_TOKEN
-        key: 9bd3d8b7-c9b0-4be2-b3f1-b423018b1362
       # Value MUST equal redis-ng's password (helm-charts/redis externalsecret).
       - name: REDIS_PASSWORD
         key: 6a68a51f-4939-42f1-a5b1-b423018b377f

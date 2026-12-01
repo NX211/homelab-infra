@@ -65,6 +65,9 @@ staging-app:
   env:
     - name: NODE_ENV
       value: production
+    # Prisma pool ceiling (src/lib/db/prisma.ts); matches prod.
+    - name: DATABASE_CONNECTION_LIMIT
+      value: "2"
     - name: APP_ENV
       value: staging
     # Runtime base URL consumed by getAppUrl() (src/lib/app-url.ts) for all
