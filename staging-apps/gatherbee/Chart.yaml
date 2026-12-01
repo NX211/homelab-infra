@@ -6,7 +6,7 @@ type: application
 # renders, published as an OCI artifact) and into its own namespace,
 # gatherbee-staging (X4 app parity).
 version: 2.0.0
-appVersion: "0.6.3"
+appVersion: "0.7.0"
 keywords:
   - gatherbee
   - nextjs
