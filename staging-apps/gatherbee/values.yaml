@@ -25,6 +25,10 @@ nextjs-app:
     successfulJobsHistoryLimit: 3
     failedJobsHistoryLimit: 3
     backoffLimit: 2
+    # Chart default 2 retries, spaced to span a pod restart (2 x 30s). A failed
+    # run holds the app Degraded until a later run succeeds. Not more retries:
+    # curl also retries --max-time timeouts and 5xx, re-firing POST routes.
+    retryDelay: 30
     # No reconcile-email-webhooks here: staging sends from a Mailgun sandbox
     # domain with no real admin key, so it 401'd every hour and never succeeded.
     jobs:
@@ -72,6 +76,13 @@ nextjs-app:
   # Prod's shape at homelab size: the same HPA, PDB, quota and LimitRange
   # objects, so their manifests and policy interactions are exercised.
   replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removed the only
+  # replica before its replacement was Ready, ~1 min of downtime per deploy
+  # that failed crons. Quota has surge headroom; no RWO volumes.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   autoscaling:
     enabled: true
     minReplicas: 1
