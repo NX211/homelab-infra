@@ -11,8 +11,9 @@ nextjs-app:
   # allowlist Middleware keep their names, and Port's homelab mapping links
   # Kyverno/Trivy reports to the gatherbee service by this prefix.
   fullnameOverride: gatherbee-staging
-  # Same nine routes and schedules as prod, against staging data and test-mode
-  # third parties (Mailgun sandbox, Stripe test, SignWell test mode).
+  # Prod's routes and schedules except reconcile-email-webhooks (below), against
+  # staging data and test-mode third parties (Mailgun sandbox, Stripe test,
+  # SignWell test mode).
   crons:
     enabled: true
     suspend: false
@@ -39,6 +40,7 @@ nextjs-app:
       - {name: credential-reminders, schedule: "30 13 * * *", path: /api/cron/credential-reminders}
       - {name: family-digest, schedule: "0 22 * * 0", path: /api/cron/family-digest}
       - {name: split-transfer-sweep, schedule: "20 * * * *", path: /api/cron/split-transfer-sweep}
+      - {name: native-auth-purge, schedule: "*/15 * * * *", path: /api/cron/native-auth-purge}
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
   image:
