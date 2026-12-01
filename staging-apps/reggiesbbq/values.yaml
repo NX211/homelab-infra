@@ -42,9 +42,11 @@ nextjs-app:
       - {name: native-auth-purge, schedule: "*/15 * * * *", path: /api/cron/native-auth-purge, method: POST}
       # Restaurant and counter terminal (reggiesbbq #174, #191, #195).
       - {name: printer-health, schedule: "*/5 * * * *", path: /api/cron/printer-health, method: POST}
-      # No retries: the route takes no lock, so a retry overlapping a slow run
-      # could queue a ticket twice; the next minute picks up anything missed.
-      - {name: fire-scheduled-tickets, schedule: "* * * * *", path: /api/cron/fire-scheduled-tickets, method: POST, backoffLimit: 0, retries: 0}
+      # No Job retries: the route takes no lock, so a retry pod overlapping a
+      # slow run could queue a ticket twice; the next minute picks up misses.
+      # Keeps curl's retries: a new cron pod's first connect is refused (netpol
+      # not yet programmed), and that retry never reached the app.
+      - {name: fire-scheduled-tickets, schedule: "* * * * *", path: /api/cron/fire-scheduled-tickets, method: POST, backoffLimit: 0}
       - {name: unforwarded-terminal-cards, schedule: "20 * * * *", path: /api/cron/unforwarded-terminal-cards, method: POST}
       # Restaurant release (reggiesbbq #202): counter loose ends and lapsed
       # 86s, the daily gift-card books check, and the Deliverect heartbeat and
