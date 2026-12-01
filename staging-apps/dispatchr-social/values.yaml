@@ -27,11 +27,11 @@ staging-app:
   migration:
     enabled: true # was false — staging DB had no schema (P2021); runs prisma migrate deploy
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web-migrate
-    digest: "sha256:6d3e78bc75a1d287a454f972a9d4501c7e83888b6124fd054bef5700c61896e9" # Updated by CI/CD
+    digest: "sha256:6bd7d9b9c2ad89e241878d7c9b77946a27498d1e92520e781159e6d2373a1fb2" # Updated by CI/CD
   image:
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web
     pullPolicy: IfNotPresent
-    digest: "sha256:0a2909519b52f036850b6bee3de421815c80bebc70d8ae60f80af737f1ca1a4d" # Updated by CI/CD
+    digest: "sha256:b3db805c98cd87b9be165857dc9b6baa64e24f10eb1d130e4d9eeb48802d5aed" # Updated by CI/CD
   imagePullSecrets:
     - name: gcr-pull-secret-dispatchr
   # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
