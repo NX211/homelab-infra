@@ -277,11 +277,13 @@ ipAllowList:
     # unlike the per-reviewer, expiring coreyalan review-access grants.
     - 107.204.113.94/32
 # Staging demo data (templates/seed-job.yaml). PostSync, after migrate and a
-# healthy app; re-runs when the migration digest or runId changes. The script
-# is idempotent and refuses to run unless APP_ENV=staging.
+# healthy app; re-runs when the migration digest or runId changes. Runs the
+# app's create-only a11y fixture catalogue from the migration image (the app
+# has no seed scripts since v0.22.0); it turns the owner switches on only while
+# the features row is all off, and refuses APP_ENV=production.
 seed:
-  runId: "2"
-  command: ["npx", "tsx", "prisma/seed-staging.ts"]
+  runId: "3"
+  command: ["node", "seed/fixtures.mts"]
   ttlSecondsAfterFinished: 600
   backoffLimit: 2
   activeDeadlineSeconds: 600
@@ -357,14 +359,6 @@ externalSecrets:
       key: 21f835f9-d897-413a-8c6a-b4b7018565ee
     - name: SHIPPO_FROM_ZIP
       key: 8a41119a-2416-44cd-8adf-b4b70185674d
-    # Staging seed sign-in passwords — generated, stored only in Bitwarden.
-    # Rotate by editing the secret there and bumping seed.runId.
-    - name: SEED_ADMIN_PASSWORD
-      key: 6292f3c1-c6f8-4550-b1e8-b4bc0008a74a
-    - name: SEED_STAFF_PASSWORD
-      key: 4795b71a-afc9-44b9-a5fc-b4bc0008a781
-    - name: SEED_CUSTOMER_PASSWORD
-      key: 1dce0b69-e1d4-4ed3-8034-b4bc0008a7cb
     # Bearer the in-cluster CronJobs send and the app checks. Random,
     # staging-only (created 2026-10-28).
     - name: ADMIN_API_KEY
