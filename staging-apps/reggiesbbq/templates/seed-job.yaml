@@ -5,8 +5,7 @@ rendered for prod: it lives only in this staging wrapper.
 PostSync starts only after the migrate hook and the app report healthy, so the
 schema is present. The Job name hashes the migration digest and seed.runId, so
 it re-runs on a new schema or a bumped runId; BeforeHookCreation clears the
-prior Job. Credentials (seed passwords, DATABASE_URL) arrive through the app
-Secret.
+prior Job. DATABASE_URL arrives through the app Secret.
 */}}
 {{- $mig := index .Values "nextjs-app" "migration" }}
 apiVersion: batch/v1

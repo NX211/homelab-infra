@@ -3,7 +3,7 @@
 # Main app image
 image:
   repository: ghcr.io/paperless-ngx/paperless-ngx
-  tag: "3.4.2"
+  tag: "3.5.1"
   pullPolicy: IfNotPresent
 
 # Service configuration
@@ -134,7 +134,7 @@ ai:
   enabled: true
   image:
     repository: clusterzx/paperless-ai
-    tag: "4.5.2"
+    tag: "4.8.0"
     pullPolicy: IfNotPresent
   service:
     port: 3000

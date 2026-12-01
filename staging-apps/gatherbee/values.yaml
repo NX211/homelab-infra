@@ -11,13 +11,12 @@ nextjs-app:
   # allowlist Middleware keep their names, and Port's homelab mapping links
   # Kyverno/Trivy reports to the gatherbee service by this prefix.
   fullnameOverride: gatherbee-staging
-
   # Same nine routes and schedules as prod, against staging data and test-mode
   # third parties (Mailgun sandbox, Stripe test, SignWell test mode).
   crons:
     enabled: true
     suspend: false
-    image: curlimages/curl:8.21.0
+    image: curlimages/curl:8.23.0
     baseUrl: http://gatherbee-staging:3000
     secretName: gatherbee-staging-secrets
     secretTokenKey: ADMIN_API_KEY
@@ -25,6 +24,10 @@ nextjs-app:
     successfulJobsHistoryLimit: 3
     failedJobsHistoryLimit: 3
     backoffLimit: 2
+    # Chart default 2 retries, spaced to span a pod restart (2 x 30s). A failed
+    # run holds the app Degraded until a later run succeeds. Not more retries:
+    # curl also retries --max-time timeouts and 5xx, re-firing POST routes.
+    retryDelay: 30
     # No reconcile-email-webhooks here: staging sends from a Mailgun sandbox
     # domain with no real admin key, so it 401'd every hour and never succeeded.
     jobs:
@@ -36,13 +39,12 @@ nextjs-app:
       - {name: credential-reminders, schedule: "30 13 * * *", path: /api/cron/credential-reminders}
       - {name: family-digest, schedule: "0 22 * * 0", path: /api/cron/family-digest}
       - {name: split-transfer-sweep, schedule: "20 * * * *", path: /api/cron/split-transfer-sweep}
-
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-web
     pullPolicy: IfNotPresent
-    digest: "sha256:1f9c83188c6496dc30cfb9b1a2d1879dd8dfbff7a6bd2cd41e2a0474406d3e88" # written by gitops-staging-update.yml
+    digest: "sha256:3b9096567fd173c2f80655570967a106b51879edaaf602d1a0acb6b2cff70263" # written by gitops-staging-update.yml
   # Staging nodes cannot pull from Artifact Registry on their own. ESO keeps this
   # secret current (templates/image-pull.yaml); on the ServiceAccount too, so the
   # migrate Job pulls with it.
@@ -53,7 +55,6 @@ nextjs-app:
     port: 3000
     targetPort: 3000
   cacheMountPath: /app/apps/web/.next/cache
-
   ingress:
     enabled: true
     host: staging.gatherbee.org
@@ -68,10 +69,16 @@ nextjs-app:
     # 503s when unconfigured. Nothing else is exempt.
     middlewareExemptPaths:
       - /api/webhooks/stripe
-
   # Prod's shape at homelab size: the same HPA, PDB, quota and LimitRange
   # objects, so their manifests and policy interactions are exercised.
   replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removed the only
+  # replica before its replacement was Ready, ~1 min of downtime per deploy
+  # that failed crons. Quota has surge headroom; no RWO volumes.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   autoscaling:
     enabled: true
     minReplicas: 1
@@ -91,7 +98,6 @@ nextjs-app:
     limitsCpu: "4"
     limitsMemory: 6Gi
     pods: "15"
-
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL comes from
   # Bitwarden. The database and role already exist: no db-init hook and no
   # superuser credential in this namespace (prod creates its database in
@@ -102,8 +108,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-web-migrate
-    digest: "sha256:bae66b9cf580a2a4a8cb2778124cedfb1d01d8853342906a9c4b32604d8bc760" # written by gitops-staging-update.yml
-
+    digest: "sha256:59fcc9a01d6ce3872e7a037f082779a1a1b8bf8f40f36814fde30c6ba2c17d10" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
@@ -114,14 +119,12 @@ nextjs-app:
         prefixMatch: true
       - path: /api/support
         tier: strict
-
   # kube-prometheus-stack scrapes through a PodMonitor; there is no Alloy here.
   metrics:
     enabled: true
     scraperNamespace: monitoring
     podMonitor:
       enabled: true
-
   networkPolicy:
     ingressControllerNamespace: default
     # Without Cloud SQL the chart's 443 rule is off; the app calls Stripe,
@@ -149,7 +152,6 @@ nextjs-app:
             port: 6379
           - protocol: TCP
             port: 26379
-
   serviceAccount:
     create: true
     name: gatherbee-app
@@ -158,7 +160,6 @@ nextjs-app:
       # pulls with its imagePullSecrets. The chart leaves it at wave 0, which
       # only works where the ServiceAccount already exists (prod).
       argocd.argoproj.io/sync-wave: "-5"
-
   env:
     - name: NODE_ENV
       value: production
@@ -187,7 +188,6 @@ nextjs-app:
   envFrom:
     - secretRef:
         name: gatherbee-staging-secrets
-
   # /api/health is dependency-free in the app (no DB, no Redis), so it is safe
   # for liveness as well as readiness and costs nothing to render.
   livenessProbe:
@@ -208,16 +208,13 @@ nextjs-app:
     periodSeconds: 5
     timeoutSeconds: 3
     failureThreshold: 3
-
 # --- Staging-only objects (templates/) ---
-
 bitwarden:
   projectID: "4b2a6e06-1311-47e4-932a-b4cc012e5347" # Staging - GatherBee
   organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
   # BWS machine account scoped to the staging project, stored as this Secret in
   # external-secrets-system (one-time bootstrap, as for every staging app).
   credentialsSecret: bitwarden-staging-gatherbee-credentials
-
 # Reviewer IP allowlist. MUST keep appName equal to the StagingSite.infraAppName
 # in coreyalan.com's admin UI for review access to resolve.
 ipAllowList:
@@ -226,7 +223,6 @@ ipAllowList:
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
-
 # Mirrors platform-infra secrets/gatherbee.json with the STAGING project's
 # UUIDs. DATABASE_URL is staging-only: prod reaches Cloud SQL keylessly.
 externalSecrets:

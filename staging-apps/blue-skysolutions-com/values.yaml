@@ -9,11 +9,10 @@ nextjs-app:
   # Every object keeps the blue-skysolutions-com-staging name (Service, TLS
   # secret, allowlist Middleware; Port maps reports by this prefix).
   fullnameOverride: blue-skysolutions-com-staging
-
   image:
     repository: us-central1-docker.pkg.dev/blue-skysolutions/blue-skysolutions/blue-skysolutions-web
     pullPolicy: IfNotPresent
-    digest: "sha256:c082c20970fc863cbd4a4316f13d6a6f6f3741cded730a7b366f5b760b8cf518" # written by gitops-staging-update.yml
+    digest: "sha256:9cf0c9420caf6e9c436d16031b0d1a01146ab17ee055c3d2633bca0a796af18c" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also set on the
   # ServiceAccount.
   imagePullSecrets:
@@ -22,7 +21,6 @@ nextjs-app:
     type: ClusterIP
     port: 3000
     targetPort: 3000
-
   ingress:
     enabled: true
     host: staging.blue-skysolutions.com
@@ -31,9 +29,15 @@ nextjs-app:
     # allowlist-reconciler.
     middlewares:
       - name: blue-skysolutions-com-staging-ipallowlist
-
   # Prod's shape at homelab size.
   replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removed the only
+  # replica before its replacement was Ready, ~1 min of downtime per deploy.
+  # Quota has surge headroom; no RWO volumes.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   autoscaling:
     enabled: true
     minReplicas: 1
@@ -53,10 +57,8 @@ nextjs-app:
     limitsCpu: "4"
     limitsMemory: 6Gi
     pods: "15"
-
   cloudSQL:
     enabled: false
-
   networkPolicy:
     ingressControllerNamespace: default
     # Mailgun, Sentry and other HTTPS APIs (prod opens the same 443 rule).
@@ -70,14 +72,12 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 8333
-
   serviceAccount:
     create: true
     name: blue-sky-app
     annotations:
       # Ahead of the workload, so its imagePullSecrets exist before any pod.
       argocd.argoproj.io/sync-wave: "-5"
-
   env:
     - name: NODE_ENV
       value: production
@@ -102,7 +102,6 @@ nextjs-app:
   envFrom:
     - secretRef:
         name: blue-sky-staging-secrets
-
   livenessProbe:
     enabled: true
     httpGet:
@@ -121,14 +120,11 @@ nextjs-app:
     periodSeconds: 5
     timeoutSeconds: 5
     failureThreshold: 3
-
 # --- Staging-only objects (templates/) ---
-
 bitwarden:
   projectID: "a96c3c80-5344-4693-b43b-b435015fc390"
   organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
   credentialsSecret: bitwarden-staging-blue-sky-credentials
-
 # MUST keep appName equal to the StagingSite.infraAppName in coreyalan.com's
 # admin UI for review access to resolve.
 ipAllowList:
@@ -137,7 +133,6 @@ ipAllowList:
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
-
 externalSecrets:
   secretName: blue-sky-staging-secrets
   refreshInterval: 1h

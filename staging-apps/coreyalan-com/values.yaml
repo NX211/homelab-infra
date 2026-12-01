@@ -29,11 +29,11 @@ staging-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/corey-alan-prod/coreyalan/coreyalan-web-migrate
-    digest: "sha256:406fe103fb82eefe8625d93efa9c26a0ecb209d1d1af95902ce1b65b5c070bac" # Updated by CI/CD
+    digest: "sha256:9784bcff4c7f396c26205b6a81aaf87943cbab1f5e04dc7ff79db92e9f1bec0b" # Updated by CI/CD
   image:
     repository: us-central1-docker.pkg.dev/corey-alan-prod/coreyalan/coreyalan-web
     pullPolicy: IfNotPresent
-    digest: "sha256:db112ee1ed3b35180563cd3ddd19dc2722c2b217daa1d6199f4441bebda41d9e" # Updated by CI/CD
+    digest: "sha256:982c1b051bcf323b77555e00b1bfab857d96c85aa45aa798d8da29d11aa4acf3" # Updated by CI/CD
   imagePullSecrets:
     - name: gcr-pull-secret-coreyalan
   # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
@@ -118,6 +118,12 @@ staging-app:
       value: https://staging.capturly.app/api/internal/email-event
     - name: WEBHOOK_FORWARD_CAPTURLY_TAG
       value: capturly-transactional
+    # Staging showcase (the app defaults to prod). The demo host is the staging
+    # tenant's; it has no DNS or route yet.
+    - name: SHOWCASE_API_URL
+      value: https://staging.showcase.coreyalan.com
+    - name: SHOWCASE_DEMO_HOST
+      value: staging-demos.coreyalan.dev
   envFrom:
     - secretRef:
         name: coreyalan-staging-secrets
@@ -204,6 +210,9 @@ staging-app:
         key: bcc38805-7094-4575-9c5f-b4350161fa97
       - name: INVOICE_NINJA_URL
         key: b9c0f3b1-2677-4cd4-9305-b4350161fca6
+      # Sent by Invoice Ninja in each webhook's x-webhook-secret header.
+      - name: INVOICE_NINJA_WEBHOOK_SECRET
+        key: 2a3789f3-a092-48af-a85b-b51301485f25
       # SignWell
       - name: SIGNWELL_API_KEY
         key: 61d75837-9084-4597-a77f-b4350161feaa
@@ -218,21 +227,6 @@ staging-app:
         key: 81dbd513-8c4f-46d3-908e-b43501621c4c
       - name: TWILIO_PHONE_NUMBER
         key: f58cec2c-0683-4977-ac15-b43501621eeb
-      # Chatwoot
-      - name: CHATWOOT_API_ACCESS_TOKEN
-        key: 7f0a2a92-34bb-4cde-8249-b43501622189
-      - name: CHATWOOT_ACCOUNT_ID
-        key: 498c4d4c-a81d-45f1-a497-b43501622421
-      - name: CHATWOOT_SMS_OPTIN_INBOX_ID
-        key: e45037a7-c57c-4592-bdcf-b43501622724
-      - name: CHATWOOT_WEBHOOK_SECRET
-        key: 4a101daa-2e33-4368-8a74-b435016229f2
-      - name: CHATWOOT_DASHBOARD_APP_TOKEN
-        key: 9c04aa2a-e74a-459c-9bf9-b43501622c8b
-      - name: CHATWOOT_DASHBOARD_ALLOWED_ORIGINS
-        key: 8dd18c23-7f22-456a-8f2f-b43501622f36
-      - name: NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN
-        key: d65aab6f-5154-46bd-be2d-b435016231ce
       # Firebase
       - name: NEXT_PUBLIC_FIREBASE_API_KEY
         key: 4c1dba3c-77de-4f4d-bcb7-b43501623465
@@ -255,18 +249,6 @@ staging-app:
         key: 167303a5-e337-4243-b3c6-b4350162498c
       - name: PASSWORDLESS_API_SECRET
         key: 2f21399a-c1ad-4018-a0c0-b43501624c26
-      # JustCall
-      - name: JUSTCALL_API_KEY
-        key: 59facbee-8c14-4156-96bd-b43501624ebf
-      - name: JUSTCALL_API_SECRET
-        key: 0ed1999f-97ad-4fec-ba2f-b4350162515b
-      # Pushover
-      - name: PUSHOVER_USER_KEY
-        key: c630516b-9db5-4b4d-b8b8-b435016253fc
-      - name: PUSHOVER_API_TOKEN
-        key: 3cd6fc64-53cd-4a8e-88be-b4350162569c
-      - name: PUSHOVER_WEBHOOK_SECRET
-        key: 31dc254d-ef34-4dc3-9e8e-b43501619392
       # Name.com
       - name: NAMECOM_USERNAME
         key: b66cec64-d1d0-4e43-8558-b4350162594c
@@ -285,8 +267,6 @@ staging-app:
         key: 58dc7b54-8484-4674-84e6-b43501626963
       - name: KYVERNO_POLICY_REPORTER_URL
         key: 00ad9159-77a6-44aa-ba93-b43501626c29
-      - name: UPLOAD_API_KEY
-        key: 89116dca-d5f4-4b8c-8f55-b43501626eec
       # Shippo (Store shipping)
       - name: SHIPPO_API_KEY
         key: 7ef977ff-cfa0-434c-94d8-b43c0167183f
@@ -302,11 +282,11 @@ staging-app:
         key: bba56675-e056-4667-812a-b43c0169263c
       - name: SHIPPO_FROM_COUNTRY
         key: 4b7c579c-05c7-4b1b-99f1-b43c01692729
-      # Note: Shippo HMAC webhook signing is enterprise-gated (must be requested from Shippo Solutions).
-      # App verifies webhooks by fetching the referenced object via SHIPPO_API_KEY instead.
+      # Shippo HMAC signing is enterprise-only, so the webhook URL carries this
+      # as ?token= (min 32 chars); tracking status is re-fetched via the API.
+      - name: SHIPPO_WEBHOOK_TOKEN
+        key: aa00cf35-874a-49ba-8edf-b51301485ee7
       # Misc
-      - name: REBRANDLY_API_KEY
-        key: 752c8382-a23a-4794-a458-b4350162718e
       - name: KEILA_API_KEY
         key: c12aff01-fed3-4ae4-ab14-b43501627431
       - name: KEILA_PROJECT_ID
@@ -329,6 +309,12 @@ staging-app:
       # env var name; same bytes). See COREYALAN_INTEGRATION_TODO.md.
       - name: WEBHOOK_FORWARD_CAPTURLY_SECRET
         key: ba2df9be-10be-478c-b213-b4560163cdd2
+      # Staging showcase tenant key (copy of SHOWCASE_TENANT0_API_KEY) and
+      # the signing secret of its coreyalan webhook endpoint.
+      - name: SHOWCASE_API_KEY
+        key: d2907e72-1c0e-424e-bb86-b5130152262b
+      - name: SHOWCASE_WEBHOOK_SECRET
+        key: 8957452b-bad3-4ebb-8111-b51301522669
   resources:
     requests:
       cpu: 100m

@@ -19,13 +19,17 @@ nextjs-app:
   crons:
     enabled: true
     suspend: false
-    image: curlimages/curl:8.21.0
+    image: curlimages/curl:8.23.0
     baseUrl: http://reggiesbbq-staging:3000
     secretName: reggiesbbq-staging-secrets
     secretTokenKey: ADMIN_API_KEY
     successfulJobsHistoryLimit: 3
     failedJobsHistoryLimit: 3
     backoffLimit: 2
+    # Chart default 2 retries, spaced to span a pod restart (2 x 30s). A failed
+    # run holds the app Degraded until a later run succeeds. Not more retries:
+    # curl also retries --max-time timeouts and 5xx, re-firing POST routes.
+    retryDelay: 30
     jobs:
       - {name: reconcile-email-webhooks, schedule: "0 * * * *", path: /api/cron/reconcile-email-webhooks, method: POST}
       - {name: reconcile-stripe-payments, schedule: "*/10 * * * *", path: /api/cron/reconcile-stripe-payments, method: POST}
@@ -38,8 +42,10 @@ nextjs-app:
       - {name: native-auth-purge, schedule: "*/15 * * * *", path: /api/cron/native-auth-purge, method: POST}
       # Restaurant and counter terminal (reggiesbbq #174, #191, #195).
       - {name: printer-health, schedule: "*/5 * * * *", path: /api/cron/printer-health, method: POST}
-      # No retries: the route takes no lock, so a retry overlapping a slow run
-      # could queue a ticket twice; the next minute picks up anything missed.
+      # No Job retries: the route takes no lock, so a retry pod overlapping a
+      # slow run could queue a ticket twice; the next minute picks up misses.
+      # Keeps curl's retries: a new cron pod's first connect is refused (netpol
+      # not yet programmed), and that retry never reached the app.
       - {name: fire-scheduled-tickets, schedule: "* * * * *", path: /api/cron/fire-scheduled-tickets, method: POST, backoffLimit: 0}
       - {name: unforwarded-terminal-cards, schedule: "20 * * * *", path: /api/cron/unforwarded-terminal-cards, method: POST}
       # Restaurant release (reggiesbbq #202): counter loose ends and lapsed
@@ -51,7 +57,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/reggiesbbq/reggiesbbq/reggiesbbq-web
     pullPolicy: IfNotPresent
-    digest: "sha256:b12dc0f803ddc5909f96174ea3bb4565fea66014c86592d4571c1d50a13a3cd0" # written by gitops-staging-update.yml
+    digest: "sha256:099f40dd43f61e37b80061c9154b8dfb7d4e3875dcbacb4f678938c0e4958424" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -78,6 +84,13 @@ nextjs-app:
       - /api/webhooks/stripe
   # Prod's shape at homelab size.
   replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removed the only
+  # replica before its replacement was Ready, ~1 min of downtime per deploy
+  # that failed crons. Quota has surge headroom; no RWO volumes.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   autoscaling:
     enabled: true
     minReplicas: 1
@@ -89,7 +102,8 @@ nextjs-app:
     requestsMemory: 4Gi
     limitsCpu: "4"
     limitsMemory: 6Gi
-    pods: "15"
+    # Quota-headroom peak 18: 2 (HPA max) + 1 surge + 13 CronJobs + migrate + seed.
+    pods: "20"
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   # The database exists; no db-init and no superuser credential here.
   cloudSQL:
@@ -97,7 +111,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/reggiesbbq/reggiesbbq/reggiesbbq-web-migrate
-    digest: "sha256:8b9c782f4492e6d4d02f97f83c74a429986b7255da425b68d6cb17a14442fc07" # written by gitops-staging-update.yml
+    digest: "sha256:30807b92d6e0bfc10b990078109b5d85ce7157c7174dc7e876a8209de58520d4" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
@@ -262,12 +276,11 @@ ipAllowList:
     # Standing reviewer host: a fixed operator address that should not lapse,
     # unlike the per-reviewer, expiring coreyalan review-access grants.
     - 107.204.113.94/32
-# Staging demo data (templates/seed-job.yaml). PostSync, after migrate and a
-# healthy app; re-runs when the migration digest or runId changes. The script
-# is idempotent and refuses to run unless APP_ENV=staging.
+# Staging demo data (templates/seed-job.yaml): the app's create-only a11y
+# fixture catalogue from the migration image; runs only on APP_ENV=staging.
 seed:
-  runId: "2"
-  command: ["npx", "tsx", "prisma/seed-staging.ts"]
+  runId: "3"
+  command: ["node", "seed/fixtures.mts"]
   ttlSecondsAfterFinished: 600
   backoffLimit: 2
   activeDeadlineSeconds: 600
@@ -343,14 +356,6 @@ externalSecrets:
       key: 21f835f9-d897-413a-8c6a-b4b7018565ee
     - name: SHIPPO_FROM_ZIP
       key: 8a41119a-2416-44cd-8adf-b4b70185674d
-    # Staging seed sign-in passwords — generated, stored only in Bitwarden.
-    # Rotate by editing the secret there and bumping seed.runId.
-    - name: SEED_ADMIN_PASSWORD
-      key: 6292f3c1-c6f8-4550-b1e8-b4bc0008a74a
-    - name: SEED_STAFF_PASSWORD
-      key: 4795b71a-afc9-44b9-a5fc-b4bc0008a781
-    - name: SEED_CUSTOMER_PASSWORD
-      key: 1dce0b69-e1d4-4ed3-8034-b4bc0008a7cb
     # Bearer the in-cluster CronJobs send and the app checks. Random,
     # staging-only (created 2026-10-28).
     - name: ADMIN_API_KEY
