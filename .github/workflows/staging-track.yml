@@ -150,6 +150,22 @@ jobs:
           BUMP_SHA: ${{ steps.bump.outputs.bump_sha }}
         run: |
           MAX_ATTEMPTS=30
+          # Degraded can be brief at/after the bump (e.g. a frequent cron's failed
+          # tick), so only 10 straight Degraded polls (≈ 3 min) fail early. Slower
+          # crons latch longer; staging values prevent those (surge + curl
+          # retries, reggiesbbq 2026-12-01). Any other unhealthy state (incl.
+          # Progressing forever) fails at the end of the budget.
+          MAX_DEGRADED_STREAK=10
+          # On failure, name what Argo holds unhealthy (a CronJob vs the pods).
+          print_unhealthy() {
+            echo "Unhealthy resources:"
+            curl -sS -H "Authorization: Bearer ${ARGOCD_TOKEN}" \
+              "${ARGOCD_SERVER}/api/v1/applications/${ARGO_APP}/resource-tree" \
+              | jq -r '.nodes[]? | select(.health.status? and .health.status != "Healthy")
+                       | "  \(.kind)/\(.name): \(.health.status) \(.health.message // "")"' || true
+          }
+          DEGRADED_STREAK=0
+          DEGRADED_POLLS=0
           ATTEMPT=0
           HEALTH=""
           SYNC=""
@@ -206,16 +222,28 @@ jobs:
               break
             fi
 
-            if [ "$HEALTH" = "Degraded" ]; then
-              echo "ERROR: Staging app is Degraded. Aborting tracker."
-              exit 1
+            [ "$HEALTH" = "Degraded" ] && DEGRADED_POLLS=$((DEGRADED_POLLS + 1))
+            # Degraded on a pre-bump revision describes the previous release.
+            if [ "$HEALTH" = "Degraded" ] && [ "$AT_BUMP" = "yes" ]; then
+              [ "$DEGRADED_STREAK" -eq 0 ] && DEGRADED_SINCE=$SECONDS
+              DEGRADED_STREAK=$((DEGRADED_STREAK + 1))
+              if [ "$DEGRADED_STREAK" -ge "$MAX_DEGRADED_STREAK" ]; then
+                echo "ERROR: Staging app Degraded for ${DEGRADED_STREAK} consecutive polls ($((SECONDS - DEGRADED_SINCE))s) on ${REVISION:0:8} (last: sync=${SYNC}, image_live=${IMAGE_LIVE}). Aborting tracker."
+                print_unhealthy
+                exit 1
+              fi
+            else
+              DEGRADED_STREAK=0
             fi
 
             sleep 20
           done
 
           if [ "$AT_BUMP" != "yes" ] || [ "$IMAGE_LIVE" != "true" ] || [ "$HEALTH" != "Healthy" ] || [ "$SYNC" != "Synced" ]; then
-            echo "ERROR: Timed out waiting for staging app (last: health=${HEALTH}, sync=${SYNC}, revision=${REVISION:0:8}, at_or_after_bump=${AT_BUMP}, image_live=${IMAGE_LIVE})"
+            DEGRADED_NOTE=", degraded_polls=${DEGRADED_POLLS}/${ATTEMPT}"
+            [ "$DEGRADED_STREAK" -gt 0 ] && DEGRADED_NOTE+=", degraded_for=$((SECONDS - DEGRADED_SINCE))s"
+            echo "ERROR: Timed out waiting for staging app (last: health=${HEALTH}, sync=${SYNC}, revision=${REVISION:0:8}, at_or_after_bump=${AT_BUMP}, image_live=${IMAGE_LIVE}${DEGRADED_NOTE})"
+            print_unhealthy
             exit 1
           fi
 

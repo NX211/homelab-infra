@@ -31,6 +31,13 @@ nextjs-app:
       - name: blue-skysolutions-com-staging-ipallowlist
   # Prod's shape at homelab size.
   replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removed the only
+  # replica before its replacement was Ready, ~1 min of downtime per deploy.
+  # Quota has surge headroom; no RWO volumes.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   autoscaling:
     enabled: true
     minReplicas: 1

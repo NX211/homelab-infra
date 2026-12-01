@@ -26,6 +26,10 @@ nextjs-app:
     successfulJobsHistoryLimit: 3
     failedJobsHistoryLimit: 3
     backoffLimit: 2
+    # Chart default 2 retries, spaced to span a pod restart (2 x 30s). A failed
+    # run holds the app Degraded until a later run succeeds. Not more retries:
+    # curl also retries --max-time timeouts and 5xx, re-firing POST routes.
+    retryDelay: 30
     jobs:
       - {name: reconcile-email-webhooks, schedule: "0 * * * *", path: /api/cron/reconcile-email-webhooks, method: POST}
       - {name: reconcile-stripe-payments, schedule: "*/10 * * * *", path: /api/cron/reconcile-stripe-payments, method: POST}
@@ -40,7 +44,7 @@ nextjs-app:
       - {name: printer-health, schedule: "*/5 * * * *", path: /api/cron/printer-health, method: POST}
       # No retries: the route takes no lock, so a retry overlapping a slow run
       # could queue a ticket twice; the next minute picks up anything missed.
-      - {name: fire-scheduled-tickets, schedule: "* * * * *", path: /api/cron/fire-scheduled-tickets, method: POST, backoffLimit: 0}
+      - {name: fire-scheduled-tickets, schedule: "* * * * *", path: /api/cron/fire-scheduled-tickets, method: POST, backoffLimit: 0, retries: 0}
       - {name: unforwarded-terminal-cards, schedule: "20 * * * *", path: /api/cron/unforwarded-terminal-cards, method: POST}
       # Restaurant release (reggiesbbq #202): counter loose ends and lapsed
       # 86s, the daily gift-card books check, and the Deliverect heartbeat and
@@ -78,6 +82,13 @@ nextjs-app:
       - /api/webhooks/stripe
   # Prod's shape at homelab size.
   replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removed the only
+  # replica before its replacement was Ready, ~1 min of downtime per deploy
+  # that failed crons. Quota has surge headroom; no RWO volumes.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   autoscaling:
     enabled: true
     minReplicas: 1
@@ -89,7 +100,8 @@ nextjs-app:
     requestsMemory: 4Gi
     limitsCpu: "4"
     limitsMemory: 6Gi
-    pods: "15"
+    # Quota-headroom peak 18: 2 (HPA max) + 1 surge + 13 CronJobs + migrate + seed.
+    pods: "20"
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   # The database exists; no db-init and no superuser credential here.
   cloudSQL:
