@@ -19,7 +19,7 @@ spec:
       default: ""
     - name: toolchain-image
       type: string
-      default: ghcr.io/nx211/capturly-android-toolchain:0.1.0@sha256:2f89cb12b1183d4998e18ed0f65f99e6e9d4fd9fd7dfeb519010b5f017118bc2
+      default: ghcr.io/nx211/capturly-android-toolchain:0.1.0@sha256:0becd4bff8535afa036b9a43bdd3cce21a2202785c34ced2fbd1fbd7405c2a5f
     - name: package
       type: string
       default: app.capturly.mobile
