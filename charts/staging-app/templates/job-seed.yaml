@@ -1,5 +1,6 @@
 ---
 {{- if .Values.seed.enabled }}
+{{- if not .Values.seed.command }}{{ fail "seed.command is required when seed.enabled" }}{{- end }}
 {{- /*
 Staging demo-data seed. Opt-in per app and off by default, because sample data
 must never reach an environment that isn't staging.
@@ -12,8 +13,7 @@ Re-runs whenever the migration digest changes, and on demand by bumping
 `seed.runId` — both feed the Job name, and BeforeHookCreation clears the prior
 Job. The seed script itself must be idempotent.
 
-Credentials arrive through envFrom on the app's ExternalSecret, so seed
-passwords sit in Bitwarden beside every other secret and never in values.
+Secrets arrive through envFrom on the app's ExternalSecret, never in values.
 */}}
 apiVersion: batch/v1
 kind: Job
