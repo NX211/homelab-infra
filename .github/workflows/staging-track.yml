@@ -22,6 +22,13 @@ jobs:
     permissions:
       contents: read
     steps:
+      # Only the stale-degraded filter the health step reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts/stale-degraded.jq
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       # ─────────────────────────────────────────────────────────────────
       # Validate every client_payload field BEFORE using any of it in
       # gh api paths or shell expansions. repository_dispatch payloads
@@ -182,11 +189,15 @@ jobs:
         run: |
           MAX_ATTEMPTS=30
           # Degraded can be brief at/after the bump (e.g. a frequent cron's failed
-          # tick), so only 10 straight Degraded polls (≈ 3 min) fail early. Slower
-          # crons latch longer; staging values prevent those (surge + curl
-          # retries, reggiesbbq 2026-12-01). Any other unhealthy state (incl.
-          # Progressing forever) fails at the end of the budget.
+          # tick), so only 10 straight Degraded polls (≈ 3 min) fail early. Any
+          # other unhealthy state (incl. Progressing forever) fails at the end of
+          # the budget. A CronJob whose newest Job predates the bump stays
+          # Degraded until its next run (a day, for a daily cron) even when this
+          # release fixes it; such leftovers don't judge this release
+          # (scripts/stale-degraded.jq).
           MAX_DEGRADED_STREAK=10
+          BUMP_TIME=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${BUMP_SHA}" --jq '.commit.committer.date')
+          STALE_ONLY="no"
           # On failure, name what Argo holds unhealthy (a CronJob vs the pods).
           print_unhealthy() {
             echo "Unhealthy resources:"
@@ -253,6 +264,18 @@ jobs:
               break
             fi
 
+            if [ "$HEALTH" = "Degraded" ] && [ "$AT_BUMP" = "yes" ] && [ "$IMAGE_LIVE" = "true" ] && [ "$SYNC" = "Synced" ]; then
+              SPLIT=$(curl -sS -H "Authorization: Bearer ${ARGOCD_TOKEN}" \
+                "${ARGOCD_SERVER}/api/v1/applications/${ARGO_APP}/resource-tree" \
+                | jq -c --arg cutoff "$BUMP_TIME" -f scripts/stale-degraded.jq || echo '{}')
+              if [ "$(echo "$SPLIT" | jq '(.blocking | length) == 0 and (.stale | length) > 0')" = "true" ]; then
+                echo "Staging app is Synced on ${REVISION:0:8} with the image under test live; Degraded only by resources from before the bump (${BUMP_TIME}):"
+                echo "$SPLIT" | jq -r '.stale[] | "  " + .'
+                STALE_ONLY="yes"
+                break
+              fi
+            fi
+
             [ "$HEALTH" = "Degraded" ] && DEGRADED_POLLS=$((DEGRADED_POLLS + 1))
             # Degraded on a pre-bump revision describes the previous release.
             if [ "$HEALTH" = "Degraded" ] && [ "$AT_BUMP" = "yes" ]; then
@@ -270,7 +293,7 @@ jobs:
             sleep 20
           done
 
-          if [ "$AT_BUMP" != "yes" ] || [ "$IMAGE_LIVE" != "true" ] || [ "$HEALTH" != "Healthy" ] || [ "$SYNC" != "Synced" ]; then
+          if [ "$STALE_ONLY" != "yes" ] && { [ "$AT_BUMP" != "yes" ] || [ "$IMAGE_LIVE" != "true" ] || [ "$HEALTH" != "Healthy" ] || [ "$SYNC" != "Synced" ]; }; then
             DEGRADED_NOTE=", degraded_polls=${DEGRADED_POLLS}/${ATTEMPT}"
             [ "$DEGRADED_STREAK" -gt 0 ] && DEGRADED_NOTE+=", degraded_for=$((SECONDS - DEGRADED_SINCE))s"
             echo "ERROR: Timed out waiting for staging app (last: health=${HEALTH}, sync=${SYNC}, revision=${REVISION:0:8}, at_or_after_bump=${AT_BUMP}, image_live=${IMAGE_LIVE}${DEGRADED_NOTE})"
