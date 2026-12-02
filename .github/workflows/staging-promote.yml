@@ -70,19 +70,17 @@ jobs:
           fi
 
           # Select the values path by IMAGE_SHORT — worker images live under
-          # .staging-app.worker.image.* and have no migrate sibling (mirror of
-          # the routing in gitops-staging-update.yml and platform-infra's
-          # gitops-update.yml).
+          # .staging-app.worker.image.* (top-level .worker.image.* for an app on
+          # nextjs-app) and have no migrate sibling (mirror of the routing in
+          # gitops-staging-update.yml and platform-infra's gitops-update.yml).
           # The base chart's key: nextjs-app (prod's chart) or staging-app.
           KEY=staging-app
           if [ "$(yq eval 'has("nextjs-app")' "${VALUES_FILE}")" = "true" ]; then KEY=nextjs-app; fi
           if [[ "$IMAGE_SHORT" == *-worker ]]; then
-            if [ "$KEY" = "nextjs-app" ]; then
-              echo "ERROR: ${APP_NAME} is on nextjs-app, which has no staging worker path yet; refusing to guess one"
-              exit 1
-            fi
-            DIGEST=$(yq eval '.["staging-app"].worker.image.digest' "${VALUES_FILE}")
-            IMAGE=$(yq eval '.["staging-app"].worker.image.repository' "${VALUES_FILE}")
+            WORKER_BASE='."staging-app".worker'
+            [ "$KEY" = "nextjs-app" ] && WORKER_BASE='.worker'
+            DIGEST=$(yq eval "${WORKER_BASE}.image.digest" "${VALUES_FILE}")
+            IMAGE=$(yq eval "${WORKER_BASE}.image.repository" "${VALUES_FILE}")
             MIGRATE_DIGEST=""
           else
             DIGEST=$(yq eval ".\"${KEY}\".image.digest" "${VALUES_FILE}")
