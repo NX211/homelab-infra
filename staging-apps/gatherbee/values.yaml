@@ -184,7 +184,7 @@ nextjs-app:
     - name: REDIS_PORT
       value: "6379"
     # Support tickets go to staging coreyalan.com; COREYALAN_API_KEY is a staging
-    # v1 key for the gatherbee tenant (Bitwarden).
+    # v1 key for the gatherbee tenant (externalSecrets below).
     - name: COREYALAN_API_URL
       value: https://staging.coreyalan.com
     # Native sign-in and the app API tree (gatherbee REQ-2917), as in prod.
@@ -336,3 +336,8 @@ externalSecrets:
     # the password redis-ng itself uses. Keep the two equal.
     - name: REDIS_PASSWORD
       key: 4cf87f36-96c3-47b6-89e6-b4f1010ca711
+    # Support tickets (COREYALAN_API_URL above). A staging coreyalan.com v1
+    # key for tenant gatherbee, scopes support-tickets:read/write; staging
+    # coreyalan accepts it only once its hash is an ApiKey row there.
+    - name: COREYALAN_API_KEY
+      key: e7325cbe-bb9b-44a2-9493-b5140027e6f8
