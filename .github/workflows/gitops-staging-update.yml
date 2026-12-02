@@ -129,21 +129,29 @@ jobs:
           # images live under a different values path and have no migrate
           # sibling — mirror of the values-path routing in platform-infra's
           # gitops-update.yml. Without this, a worker dispatch would clobber
-          # the web image digest.
+          # the web image digest. A nextjs-app app's worker is a template of
+          # its own staging chart, at top-level `.worker` as on prod.
           KEY=staging-app
           if [ "$(yq eval 'has("nextjs-app")' "${VALUES_FILE}")" = "true" ]; then KEY=nextjs-app; fi
-          DIGEST_PATH=".\"${KEY}\".image.digest"
+          # BASE is the values object holding this image (.image.*).
+          BASE=".\"${KEY}\""
           IS_WORKER=false
           if [[ "$IMAGE_SHORT" == *-worker ]]; then
-            if [ "$KEY" = "nextjs-app" ]; then
-              echo "ERROR: ${APP_NAME} is on nextjs-app, which has no staging worker path yet; refusing to guess one"
+            BASE='."staging-app".worker'
+            [ "$KEY" = "nextjs-app" ] && BASE='.worker'
+            if [ "$(yq eval "${BASE}.image // \"null\"" "${VALUES_FILE}")" = "null" ]; then
+              echo "ERROR: ${APP_NAME} declares no worker at ${BASE}.image; refusing to guess one"
               exit 1
             fi
-            DIGEST_PATH='."staging-app".worker.image.digest'
             IS_WORKER=true
           fi
+          {
+            echo "key=${KEY}"
+            echo "base=${BASE}"
+            echo "is_worker=${IS_WORKER}"
+          } >> "$GITHUB_OUTPUT"
 
-          yq eval "${DIGEST_PATH} = \"${DIGEST}\"" -i "${VALUES_FILE}"
+          yq eval "${BASE}.image.digest = \"${DIGEST}\"" -i "${VALUES_FILE}"
 
           # Update migration digest whenever the deploy workflow publishes a
           # new migrate image and the chart declares a migration block. Don't
@@ -273,18 +281,19 @@ jobs:
           GH_TOKEN: ${{ steps.promote-token.outputs.token }}
           APP_NAME: ${{ github.event.client_payload.app_name }}
           IMAGE_SHORT: ${{ steps.validate.outputs.image_short }}
+          KEY: ${{ steps.update.outputs.key }}
+          BASE: ${{ steps.update.outputs.base }}
+          IS_WORKER: ${{ steps.update.outputs.is_worker }}
         run: |
           set -euo pipefail
           VALUES_FILE="staging-apps/${APP_NAME}/values.yaml"
           CHART_FILE="staging-apps/${APP_NAME}/Chart.yaml"
-          if [[ "$IMAGE_SHORT" == *-worker ]]; then
-            DIGEST=$(yq eval '.["staging-app"].worker.image.digest' "${VALUES_FILE}")
-            IMAGE=$(yq eval '.["staging-app"].worker.image.repository' "${VALUES_FILE}")
-            MIGRATE_DIGEST=""
-          else
-            DIGEST=$(yq eval '.["staging-app"].image.digest' "${VALUES_FILE}")
-            IMAGE=$(yq eval '.["staging-app"].image.repository' "${VALUES_FILE}")
-            MIGRATE_DIGEST=$(yq eval '.["staging-app"].migration.digest // ""' "${VALUES_FILE}")
+          # The values paths the update step resolved for this image.
+          DIGEST=$(yq eval "${BASE}.image.digest" "${VALUES_FILE}")
+          IMAGE=$(yq eval "${BASE}.image.repository" "${VALUES_FILE}")
+          MIGRATE_DIGEST=""
+          if [ "$IS_WORKER" = "false" ]; then
+            MIGRATE_DIGEST=$(yq eval ".\"${KEY}\".migration.digest // \"\"" "${VALUES_FILE}")
           fi
           TAG=$(yq eval '.appVersion' "${CHART_FILE}" 2>/dev/null || echo "")
           DISPATCH_ID="dispatch-race-$(date -u +%Y%m%dT%H%M%SZ)-$(openssl rand -hex 4)"

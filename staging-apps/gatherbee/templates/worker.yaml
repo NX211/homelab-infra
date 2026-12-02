@@ -1,0 +1,167 @@
+{{- /*
+The job-queue worker (gatherbee packages/core/src/jobs/worker.ts), prod's
+platform-infra helm-charts/gatherbee/templates/worker-deployment.yaml at staging
+size. nextjs-app has no worker template, so it lives here, as on prod. Staging
+facts, each different from prod:
+
+  - Pub/Sub is the ISOLATED staging queue (worker-sub-staging), reached keyless:
+    the KSA's projected token impersonates gatherbee-worker-stg@ through the
+    homelab pool (platform-infra homelab-wif.tf). No Cloud SQL proxy.
+  - DATABASE_URL is the staging DML-only role's URL from Bitwarden
+    (worker.databaseUrlSecretKey), not prod's keyless IAM user.
+  - Until worker.gcpProjectId is set the worker idles (health server only): it
+    starts, stays Healthy and never opens the database, so the staging gate can
+    judge each worker image before the queue and role exist.
+  - No FIREBASE_PROJECT_ID: staging sends no push.
+
+gitops-staging-update.yml writes worker.image.digest for each gatherbee-worker
+push, the same path prod's gitops-update.yml writes.
+*/ -}}
+{{- if .Values.worker.enabled }}
+{{- $name := printf "%s-worker" (index .Values "nextjs-app" "fullnameOverride") }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.worker.serviceAccountName }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+imagePullSecrets:
+  {{- toYaml (index .Values "nextjs-app" "imagePullSecrets") | nindent 2 }}
+---
+# external_account ADC config read through GOOGLE_APPLICATION_CREDENTIALS. The
+# subject token is the projected KSA token mounted below.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-gcp-cred
+data:
+  credential-config.json: |
+    {
+      "type": "external_account",
+      "audience": "{{ .Values.worker.workloadIdentity.audience }}",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+      "token_url": "https://sts.googleapis.com/v1/token",
+      "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{{ .Values.worker.workloadIdentity.serviceAccount }}:generateAccessToken",
+      "credential_source": { "file": "/var/run/secrets/gcp-sts/token", "format": { "type": "text" } }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  annotations:
+    # Roll on a rotated gatherbee-staging-secrets value, like the web.
+    reloader.stakater.com/auto: "true"
+  labels:
+    app: {{ $name }}
+    component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+        component: worker
+    spec:
+      serviceAccountName: {{ .Values.worker.serviceAccountName }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      # The worker drains in-flight jobs for up to 120s on SIGTERM.
+      terminationGracePeriodSeconds: 130
+      containers:
+        - name: worker
+          image: "{{ .Values.worker.image.repository }}@{{ required "worker.image.digest is required" .Values.worker.image.digest }}"
+          command: ["tsx", "packages/core/src/jobs/worker.ts"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            # Explicit env overrides the same keys from envFrom (the web's
+            # owner DATABASE_URL and GCP_PROJECT_ID).
+            {{- if .Values.worker.gcpProjectId }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName }}
+                  key: {{ required "worker.databaseUrlSecretKey is required once worker.gcpProjectId is set" .Values.worker.databaseUrlSecretKey }}
+            {{- else }}
+            # Idle: no credential, never dialled (the pull loop is off).
+            - name: DATABASE_URL
+              value: postgresql://idle@127.0.0.1:1/idle
+            {{- end }}
+            - name: GCP_PROJECT_ID
+              value: {{ .Values.worker.gcpProjectId | quote }}
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /etc/gcp/credential-config.json
+            - name: PUBSUB_SUBSCRIPTION_NAME
+              value: worker-sub-staging
+            - name: PUBSUB_TOPIC_NAME
+              value: job-queue-staging
+            - name: NODE_ENV
+              value: production
+            - name: SENTRY_ENVIRONMENT
+              value: staging
+            - name: WORKER_MAX_CONCURRENT
+              value: "{{ .Values.worker.maxConcurrent }}"
+            - name: WORKER_HEALTH_PORT
+              value: "8080"
+            # >= WORKER_MAX_CONCURRENT so jobs never wait on a connection.
+            - name: DATABASE_CONNECTION_LIMIT
+              value: "{{ .Values.worker.maxConcurrent }}"
+            - name: REDIS_HOST
+              value: redis-apps.redis.svc.cluster.local
+            - name: REDIS_PORT
+              value: "6379"
+          envFrom:
+            - secretRef:
+                name: {{ .Values.externalSecrets.secretName }}
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          ports:
+            - name: health
+              containerPort: 8080
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: gcp-cred
+              mountPath: /etc/gcp
+              readOnly: true
+            - name: gcp-sts-token
+              mountPath: /var/run/secrets/gcp-sts
+              readOnly: true
+      volumes:
+        - name: gcp-cred
+          configMap:
+            name: {{ $name }}-gcp-cred
+        - name: gcp-sts-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: {{ .Values.worker.workloadIdentity.audience }}
+                  expirationSeconds: 3600
+                  path: token
+{{- end }}
