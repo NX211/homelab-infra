@@ -180,6 +180,12 @@ nextjs-app:
       value: production
     - name: APP_ENV
       value: staging
+    # The business profile turns the customer app on, but its sign-in is prod
+    # only for now (ANDROID_APP_PACKAGE names the prod app; config-contract.json).
+    # Held off, it reads as off without a Sentry warning on every boot. Drop
+    # this when staging gets its own build's package: held wins over env.
+    - name: FEATURES_HELD_OFF
+      value: customerApp
     # Sentry environment for server/edge events. Staging runs the prod image,
     # so without this its events fall through to the build-time value and are
     # filed as `production` (REGGIESBBQ-WEB-6/-A/-B came from staging). Peer
