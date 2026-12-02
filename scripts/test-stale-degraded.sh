@@ -46,6 +46,10 @@ check "fractional-second timestamps parse" \
   "{\"nodes\":[$(job x Degraded 2026-12-02T22:49:59.123Z cx)]}" \
   '["Job/x"]' 0
 
+check "a standalone (hook) Job is never stale" \
+  '{"nodes":[{"kind":"Job","name":"seed","namespace":"staging","createdAt":"2026-12-02T13:00:00Z","health":{"status":"Degraded"}}]}' \
+  '[]' 1
+
 check "empty tree" '{"nodes":[]}' '[]' 0
 
 exit $fail

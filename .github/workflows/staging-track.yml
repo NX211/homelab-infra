@@ -268,10 +268,11 @@ jobs:
             fi
 
             if [ "$HEALTH" = "Degraded" ] && [ "$AT_BUMP" = "yes" ] && [ "$IMAGE_LIVE" = "true" ] && [ "$SYNC" = "Synced" ]; then
-              # Cut off when this revision was first deployed, not when it was
-              # committed: a cron that ran during the sync hit the old pods. The
-              # earliest deploy, so a later re-sync can't hide a real failure.
-              DEPLOYED=$(echo "$RESPONSE" | jq -r --arg r "$REVISION" '[.status.history[]? | select(.revision == $r) | .deployedAt] | min // empty')
+              # Cut off at the start of the first deploy after the bump: a cron
+              # before it ran on the old pods. Start (not finish), and the first
+              # deploy (not the current revision's), so a cron on the new image
+              # can never count as stale.
+              DEPLOYED=$(echo "$RESPONSE" | jq -r --arg b "$BUMP_TIME" '[.status.history[]? | .deployStartedAt // empty | select(. >= $b)] | min // empty')
               CUTOFF="${DEPLOYED:-$BUMP_TIME}"
               SPLIT=$(split_unhealthy)
               if jq -e '(.blocking | length) == 0 and (.stale | length) > 0' >/dev/null 2>&1 <<<"$SPLIT"; then
