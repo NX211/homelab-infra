@@ -187,6 +187,11 @@ nextjs-app:
     # v1 key for the gatherbee tenant (Bitwarden).
     - name: COREYALAN_API_URL
       value: https://staging.coreyalan.com
+    # Native sign-in and the app API tree (gatherbee REQ-2917), as in prod.
+    # Staging serves empty app link files (no ANDROID_APP_* / APPLE_* here), so
+    # no store app is verified for staging's sign-in return links.
+    - name: NATIVE_APP_API
+      value: "on"
   envFrom:
     - secretRef:
         name: gatherbee-staging-secrets
