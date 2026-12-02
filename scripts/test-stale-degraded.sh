@@ -8,13 +8,12 @@ fail=0
 
 # check <name> <tree-json> <expected-stale> <expected-blocking-count>
 check() {
-  local got_stale got_blocking
-  got_stale=$(jq -c --arg cutoff "$CUTOFF" -f stale-degraded.jq <<<"$2" | jq -c '.stale')
-  got_blocking=$(jq -c --arg cutoff "$CUTOFF" -f stale-degraded.jq <<<"$2" | jq '.blocking | length')
-  if [ "$got_stale" = "$3" ] && [ "$got_blocking" = "$4" ]; then
+  local got
+  got=$(jq -c --arg cutoff "$CUTOFF" -f stale-degraded.jq <<<"$2" | jq -c '[.stale, (.blocking | length)]')
+  if [ "$got" = "[$3,$4]" ]; then
     echo "ok   $1"
   else
-    echo "FAIL $1: stale=$got_stale (want $3) blocking=$got_blocking (want $4)"
+    echo "FAIL $1: [stale, blocking] = $got (want [$3,$4])"
     fail=1
   fi
 }

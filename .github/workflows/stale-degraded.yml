@@ -1,8 +1,6 @@
 name: Stale Degraded
 
-# staging-track.yml passes a release whose only unhealthy resources predate its
-# staging bump (scripts/stale-degraded.jq). A wrong split would pass a broken
-# release or block a good one, so the filter's fixtures run before merge.
+# The staging gate's pre-bump filter (scripts/stale-degraded.jq) passes or blocks releases.
 on:
   pull_request:
     branches: [main]
