@@ -66,6 +66,29 @@ jobs:
             DISPATCH_ID=""
           fi
 
+          # Smoke test repos are keyed by app_name. Apps without an entry
+          # are treated as "no smoke tests" (the smoke step emits
+          # `skipped=true`). Resolved here to scope the app token to the smoke repo.
+          declare -A SMOKE_REPOS=(
+            ["coreyalan-com"]="Corey-Alan-Consulting/coreyalan.com"
+            ["blue-skysolutions-com"]="Corey-Alan-Consulting/blue-skysolutions.com"
+            ["dispatchr-social"]="Corey-Alan-Consulting/dispatchr.social"
+            ["jlshaw-link"]="Corey-Alan-Consulting/jlshaw.link"
+            ["capturly-web"]="Corey-Alan-Consulting/capturly.app"
+            ["reggiesbbq"]="Corey-Alan-Consulting/reggiesbbq"
+            ["gatherbee"]="Corey-Alan-Consulting/gatherbee"
+          )
+          # Staging URL per app; needs an entry for every SMOKE_REPOS key.
+          declare -A SMOKE_URLS=(
+            ["coreyalan-com"]="https://staging.coreyalan.com"
+            ["blue-skysolutions-com"]="https://staging.blue-skysolutions.com"
+            ["dispatchr-social"]="https://staging.dispatchr.social"
+            ["jlshaw-link"]="https://staging.jlshawconsulting.com"
+            ["capturly-web"]="https://staging.capturly.app"
+            ["reggiesbbq"]="https://staging.reggiesbbqonline.com"
+            ["gatherbee"]="https://staging.gatherbee.org"
+          )
+
           {
             echo "app_name=${APP_NAME}"
             echo "image_short=${IMAGE_SHORT}"
@@ -75,6 +98,10 @@ jobs:
             echo "check_run_id=${CHECK_RUN_ID}"
             echo "argo_app=${ARGO_APP}"
             echo "dispatch_id=${DISPATCH_ID}"
+            echo "smoke_repo=${SMOKE_REPOS[$APP_NAME]:-}"
+            echo "smoke_url=${SMOKE_URLS[$APP_NAME]:-}"
+            # platform-infra for the check_run, plus the smoke repo if any.
+            echo "token_repos=platform-infra${SMOKE_REPOS[$APP_NAME]:+,${SMOKE_REPOS[$APP_NAME]#*/}}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Generate GitHub App token
@@ -84,6 +111,10 @@ jobs:
           app-id: ${{ secrets.GITOPS_APP_ID }}
           private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
           owner: Corey-Alan-Consulting
+          repositories: ${{ steps.validate.outputs.token_repos }}
+          permission-checks: write
+          permission-contents: write # repository_dispatch
+          permission-actions: read # gh run list
 
       # ─────────────────────────────────────────────────────────────────
       # Stage 1 / 2: wait for ArgoCD Healthy + Synced
@@ -274,33 +305,9 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_NAME: ${{ steps.validate.outputs.app_name }}
           DISPATCH_ID: ${{ steps.validate.outputs.dispatch_id }}
+          REPO: ${{ steps.validate.outputs.smoke_repo }}
+          STAGING_URL: ${{ steps.validate.outputs.smoke_url }}
         run: |
-          # Smoke test repos are keyed by app_name. Apps without an entry
-          # are treated as "no smoke tests" — emit `skipped=true` so the
-          # finalizer doesn't fail the check on a missing entry.
-          declare -A SMOKE_REPOS=(
-            ["coreyalan-com"]="Corey-Alan-Consulting/coreyalan.com"
-            ["blue-skysolutions-com"]="Corey-Alan-Consulting/blue-skysolutions.com"
-            ["dispatchr-social"]="Corey-Alan-Consulting/dispatchr.social"
-            ["jlshaw-link"]="Corey-Alan-Consulting/jlshaw.link"
-            ["capturly-web"]="Corey-Alan-Consulting/capturly.app"
-            ["reggiesbbq"]="Corey-Alan-Consulting/reggiesbbq"
-            ["gatherbee"]="Corey-Alan-Consulting/gatherbee"
-          )
-          # Per-app staging URL forwarded to the smoke workflow. Must have an
-          # entry for every SMOKE_REPOS key (was hardcoded to coreyalan's host,
-          # which sent the wrong URL to every other app's smoke suite).
-          declare -A SMOKE_URLS=(
-            ["coreyalan-com"]="https://staging.coreyalan.com"
-            ["blue-skysolutions-com"]="https://staging.blue-skysolutions.com"
-            ["dispatchr-social"]="https://staging.dispatchr.social"
-            ["jlshaw-link"]="https://staging.jlshawconsulting.com"
-            ["capturly-web"]="https://staging.capturly.app"
-            ["reggiesbbq"]="https://staging.reggiesbbqonline.com"
-            ["gatherbee"]="https://staging.gatherbee.org"
-          )
-
-          REPO="${SMOKE_REPOS[$APP_NAME]:-}"
           if [ -z "$REPO" ]; then
             echo "No smoke test configured for ${APP_NAME}, skipping"
             echo "skipped=true" >> "$GITHUB_OUTPUT"
@@ -314,47 +321,68 @@ jobs:
           # from here always fails. Rollout-timing is handled inside the smoke
           # suite itself, which now runs on the in-cluster homelab-staging runner
           # (allowlisted) with Playwright retries.
-          # Only a run created after THIS dispatch counts. The previous poll
-          # took `--limit 1` of all runs: on 2026-10-06 it reported a run from
-          # 2026-08-11 as the passing smoke test for a release whose real smoke
-          # run had not registered yet. One minute of skew is allowed because
-          # created_at is GitHub's clock, not the runner's.
-          DISPATCHED_AT=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%S+00:00)
-          echo "Dispatching smoke tests to ${REPO} (accepting runs created >= ${DISPATCHED_AT})..."
+          # Only runs created after this digest was live count (2026-10-06: an
+          # August run once passed a release). The floor is GitHub's Date
+          # header, read after health passed: the same clock as created_at.
+          SINCE=$(gh api -i rate_limit | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | head -1)
+          [ -n "$SINCE" ] || { echo "ERROR: no Date header from GitHub"; exit 1; }
+          SINCE=$(date -u -d "$SINCE" +%Y-%m-%dT%H:%M:%S+00:00)
+          echo "Dispatching smoke tests to ${REPO} (accepting runs created >= ${SINCE})..."
           gh api "repos/${REPO}/dispatches" \
             -f event_type=staging-smoke-test \
-            -f "client_payload[staging_url]=${SMOKE_URLS[$APP_NAME]}" \
+            -f "client_payload[staging_url]=${STAGING_URL}" \
             -f "client_payload[dispatch_id]=${DISPATCH_ID:-}"
 
           sleep 15
 
+          # Web + worker trackers each dispatch; the app's smoke concurrency
+          # cancels the older run (platform-infra #4594). Judge the oldest
+          # non-cancelled run since SINCE; if only cancelled runs exist, fail
+          # after CANCEL_GRACE polls (~1 min) for a successor to list.
           MAX_ATTEMPTS=42   # 7 min: ≤ 2 min for the run to register + ≤ 5 min to finish
+          CANCEL_GRACE=6
+          ORPHAN_POLLS=0
           for i in $(seq 1 $MAX_ATTEMPTS); do
-            RUN_JSON=$(gh run list --repo "$REPO" --event repository_dispatch \
-              --workflow "staging-smoke.yml" --created ">=${DISPATCHED_AT}" --limit 5 \
-              --json status,conclusion,url,createdAt 2>/dev/null || echo "[]")
+            if ! RUNS=$(gh run list --repo "$REPO" --event repository_dispatch \
+              --workflow "staging-smoke.yml" --created ">=${SINCE}" --limit 50 \
+              --json databaseId,status,conclusion,url 2>"$RUNNER_TEMP/gh-err"); then
+              echo "Attempt ${i}/${MAX_ATTEMPTS}: gh run list failed: $(cat "$RUNNER_TEMP/gh-err")"
+              RUNS="[]"
+            fi
+            RUN=$(echo "$RUNS" | jq -c 'sort_by(.databaseId)
+              | (map(select(.conclusion != "cancelled")) | first) // last // empty')
 
-            if [ "$(echo "$RUN_JSON" | jq 'length')" = "0" ]; then
-              echo "Attempt ${i}/${MAX_ATTEMPTS}: no smoke run created since ${DISPATCHED_AT} yet..."
+            if [ -z "$RUN" ]; then
+              echo "Attempt ${i}/${MAX_ATTEMPTS}: no smoke run created since ${SINCE} yet..."
               sleep 10
               continue
             fi
 
-            STATUS=$(echo "$RUN_JSON"     | jq -r '.[0].status // "unknown"')
-            CONCLUSION=$(echo "$RUN_JSON" | jq -r '.[0].conclusion // ""')
-            RUN_URL=$(echo "$RUN_JSON"    | jq -r '.[0].url // ""')
+            STATUS=$(echo "$RUN"     | jq -r '.status // "unknown"')
+            CONCLUSION=$(echo "$RUN" | jq -r '.conclusion // ""')
+            RUN_URL=$(echo "$RUN"    | jq -r '.url // ""')
 
             if [ "$STATUS" = "completed" ]; then
+              if [ "$CONCLUSION" = "cancelled" ] && [ "$ORPHAN_POLLS" -lt "$CANCEL_GRACE" ]; then
+                ORPHAN_POLLS=$((ORPHAN_POLLS + 1))
+                echo "Attempt ${i}/${MAX_ATTEMPTS}: ${RUN_URL} cancelled, waiting for a superseding run (${ORPHAN_POLLS}/${CANCEL_GRACE})..."
+                sleep 10
+                continue
+              fi
+              SUPERSEDED=$(echo "$RUNS" | jq -r --argjson run "$RUN" \
+                '[.[] | select(.conclusion == "cancelled" and .databaseId < $run.databaseId) | .url] | join(" ")')
+              [ -n "$SUPERSEDED" ] && echo "Judging ${RUN_URL}; cancelled earlier: ${SUPERSEDED}"
               echo "smoke_run_url=${RUN_URL}" >> "$GITHUB_OUTPUT"
               if [ "$CONCLUSION" = "success" ]; then
                 echo "Smoke tests passed!"
                 exit 0
               fi
+              [ "$CONCLUSION" = "cancelled" ] && CONCLUSION="cancelled, no superseding run"
               echo "ERROR: Smoke tests failed (conclusion: ${CONCLUSION})"
               exit 1
             fi
 
-            echo "Attempt ${i}/${MAX_ATTEMPTS}: smoke tests ${STATUS}..."
+            echo "Attempt ${i}/${MAX_ATTEMPTS}: smoke tests ${STATUS} (${RUN_URL})..."
             sleep 10
           done
 
