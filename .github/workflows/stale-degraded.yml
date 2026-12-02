@@ -1,0 +1,25 @@
+name: Stale Degraded
+
+# The staging gate's pre-bump filter (scripts/stale-degraded.jq) passes or blocks releases.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/stale-degraded.jq"
+      - "scripts/test-stale-degraded.sh"
+      - ".github/workflows/stale-degraded.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Stale-degraded filter
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Fixtures
+        run: scripts/test-stale-degraded.sh
