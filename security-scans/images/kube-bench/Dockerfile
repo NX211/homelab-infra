@@ -16,7 +16,7 @@ RUN tar -xzf /tmp/src.tgz --strip-components=1 \
       -o /out/kube-bench . \
  && cp -r cfg /out/cfg
 
-FROM docker.io/library/ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+FROM docker.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 ARG KUBE_BENCH_COMMIT=e278a5915a982f2756026de6e2f9ca77077ef9f9
 ARG KUBECTL_VERSION=v1.35.9
 # The policies checks run kubectl with the pod's service account.
