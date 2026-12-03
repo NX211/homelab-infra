@@ -216,15 +216,12 @@ nextjs-app:
     timeoutSeconds: 3
     failureThreshold: 3
 # --- Staging-only objects (templates/) ---
-# The job-queue worker (templates/worker.yaml), on the isolated staging queue
-# as gatherbee-worker-stg@ (platform-infra gatherbee.tf enable_worker_staging,
-# homelab-wif.tf). Its database login is the DML-only gatherbee_staging_worker
-# role (mirrors prod's gatherbee-worker-db-users.sql); the URL is in Bitwarden.
+# The job-queue worker: templates/worker.yaml; its database role:
+# worker-db-users.sql.
 worker:
   enabled: true
   replicas: 1
   maxConcurrent: 3
-  gcpProjectId: coreyalan-gatherbee
   databaseUrlSecretKey: WORKER_DATABASE_URL
   serviceAccountName: gatherbee-worker
   image:

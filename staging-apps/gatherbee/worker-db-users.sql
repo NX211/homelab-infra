@@ -48,6 +48,13 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"owner" IN SCHEMA public
 REVOKE CREATE ON SCHEMA public FROM gatherbee_worker;
 REVOKE CREATE, TEMPORARY ON DATABASE :"db" FROM gatherbee_worker;
 
+-- PUBLIC grants TEMPORARY (and pre-15 schema CREATE) to every role, which would
+-- undo the revokes above; the owner keeps both for migrations (prod #4585).
+GRANT CREATE ON SCHEMA public TO :"owner";
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT TEMPORARY ON DATABASE :"db" TO :"owner";
+REVOKE TEMPORARY ON DATABASE :"db" FROM PUBLIC;
+
 -- --- Verification ------------------------------------------------------------
 --   -- DML on every app table and nothing more: expect 0 rows.
 --   SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
