@@ -17,10 +17,8 @@
 --   ssh -t blacktalon kubectl -n default exec -it postgres-1 -c postgres -- \
 --     psql -U postgres -c '\password gatherbee_worker'   # typed, never echoed
 --
--- Then store the URL as a NEW item in Bitwarden "Staging - GatherBee":
--- WORKER_DATABASE_URL = the app's DATABASE_URL with this user and password,
--- and wire it (templates/worker.yaml): add it to externalSecrets.secrets and set
--- worker.databaseUrlSecretKey: WORKER_DATABASE_URL.
+-- Then put the URL (the app's DATABASE_URL with this user and password) in
+-- Bitwarden "Staging - GatherBee" WORKER_DATABASE_URL, the item values.yaml maps.
 --
 -- PRECHECK, expect 0 rows (an object the owner does not own is skipped by
 -- GRANT ... ON ALL TABLES):
@@ -47,6 +45,13 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"owner" IN SCHEMA public
 
 REVOKE CREATE ON SCHEMA public FROM gatherbee_worker;
 REVOKE CREATE, TEMPORARY ON DATABASE :"db" FROM gatherbee_worker;
+
+-- PUBLIC grants TEMPORARY (and pre-15 schema CREATE) to every role, which would
+-- undo the revokes above; the owner keeps both for migrations (prod #4585).
+GRANT CREATE ON SCHEMA public TO :"owner";
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT TEMPORARY ON DATABASE :"db" TO :"owner";
+REVOKE TEMPORARY ON DATABASE :"db" FROM PUBLIC;
 
 -- --- Verification ------------------------------------------------------------
 --   -- DML on every app table and nothing more: expect 0 rows.
