@@ -216,17 +216,16 @@ nextjs-app:
     timeoutSeconds: 3
     failureThreshold: 3
 # --- Staging-only objects (templates/) ---
-# The job-queue worker (templates/worker.yaml). Idle until gcpProjectId is set:
-# that needs the staging queue + gatherbee-worker-stg@ (platform-infra
-# gatherbee.tf enable_worker_staging, homelab-wif.tf) applied, and the staging
-# DML-only role's URL in Bitwarden under databaseUrlSecretKey (added to
-# externalSecrets.secrets below).
+# The job-queue worker (templates/worker.yaml), on the isolated staging queue
+# as gatherbee-worker-stg@ (platform-infra gatherbee.tf enable_worker_staging,
+# homelab-wif.tf). Its database login is the DML-only gatherbee_staging_worker
+# role (mirrors prod's gatherbee-worker-db-users.sql); the URL is in Bitwarden.
 worker:
   enabled: true
   replicas: 1
   maxConcurrent: 3
-  gcpProjectId: ""
-  databaseUrlSecretKey: ""
+  gcpProjectId: coreyalan-gatherbee
+  databaseUrlSecretKey: WORKER_DATABASE_URL
   serviceAccountName: gatherbee-worker
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-worker
@@ -263,6 +262,8 @@ externalSecrets:
   secrets:
     - name: DATABASE_URL
       key: de09d5ed-44d4-482f-a829-b4d00160839d
+    - name: WORKER_DATABASE_URL
+      key: 2ac9b2c7-888f-4166-8eee-b5150133878f
     - name: ADMIN_API_KEY
       key: c020798d-cb0b-40b3-9d52-b4cc012eff5f
     - name: AUTH_SECRET
