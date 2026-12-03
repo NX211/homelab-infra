@@ -7,11 +7,9 @@ facts, each different from prod:
   - Pub/Sub is the ISOLATED staging queue (worker-sub-staging), reached keyless:
     the KSA's projected token impersonates gatherbee-worker-stg@ through the
     homelab pool (platform-infra homelab-wif.tf). No Cloud SQL proxy.
-  - DATABASE_URL is the staging DML-only role's URL from Bitwarden
-    (worker.databaseUrlSecretKey), not prod's keyless IAM user.
-  - Until worker.gcpProjectId is set the worker idles (health server only): it
-    starts, stays Healthy and never opens the database, so the staging gate can
-    judge each worker image before the queue and role exist.
+  - DATABASE_URL is the staging DML-only role gatherbee_worker's URL from
+    Bitwarden (worker.databaseUrlSecretKey; role from worker-db-users.sql), not
+    prod's keyless IAM user. GCP_PROJECT_ID comes from the web's secret.
   - No FIREBASE_PROJECT_ID: staging sends no push.
 
 gitops-staging-update.yml writes worker.image.digest for each gatherbee-worker
@@ -87,21 +85,12 @@ spec:
               drop:
                 - ALL
           env:
-            # Explicit env overrides the same keys from envFrom (the web's
-            # owner DATABASE_URL and GCP_PROJECT_ID).
-            {{- if .Values.worker.gcpProjectId }}
+            # Overrides the web's owner DATABASE_URL from envFrom.
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.externalSecrets.secretName }}
-                  key: {{ required "worker.databaseUrlSecretKey is required once worker.gcpProjectId is set" .Values.worker.databaseUrlSecretKey }}
-            {{- else }}
-            # Idle: no credential, never dialled (the pull loop is off).
-            - name: DATABASE_URL
-              value: postgresql://idle@127.0.0.1:1/idle
-            {{- end }}
-            - name: GCP_PROJECT_ID
-              value: {{ .Values.worker.gcpProjectId | quote }}
+                  key: {{ required "worker.databaseUrlSecretKey is required" .Values.worker.databaseUrlSecretKey }}
             - name: GOOGLE_APPLICATION_CREDENTIALS
               value: /etc/gcp/credential-config.json
             - name: PUBSUB_SUBSCRIPTION_NAME

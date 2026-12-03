@@ -27,11 +27,11 @@ staging-app:
   migration:
     enabled: true # was false — staging DB had no schema (P2021); runs prisma migrate deploy
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web-migrate
-    digest: "sha256:6bd7d9b9c2ad89e241878d7c9b77946a27498d1e92520e781159e6d2373a1fb2" # Updated by CI/CD
+    digest: "sha256:5ba14246d0a7b4ed28af9a2bcc483ef7f14847d666e537c556c2eb21c1712fdf" # Updated by CI/CD
   image:
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web
     pullPolicy: IfNotPresent
-    digest: "sha256:b3db805c98cd87b9be165857dc9b6baa64e24f10eb1d130e4d9eeb48802d5aed" # Updated by CI/CD
+    digest: "sha256:2c00aca5a3ec3219b164777b5d4f29f775dd5f85bc72328d6885cf974d5a649d" # Updated by CI/CD
   imagePullSecrets:
     - name: gcr-pull-secret-dispatchr
   # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
@@ -242,7 +242,7 @@ staging-app:
     replicas: 1
     image:
       repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-worker
-      digest: "sha256:c049e26e858f5eeee0f18a740983c8e6dfd585e964b19d3dc29a029f0a6ff978" # v0.4.3; updated by CI/CD (seeded to prod parity 2026-08-17)
+      digest: "sha256:4433b71fc53504e9216eaa502182528b20b3a91d8d4fce7f54dc44ea90279bf2" # v0.4.3; updated by CI/CD (seeded to prod parity 2026-08-17)
     command: ["tsx", "packages/core/src/jobs/worker.ts"]
     healthPort: 8080
     healthPath: /healthz
