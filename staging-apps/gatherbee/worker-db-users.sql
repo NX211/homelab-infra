@@ -17,10 +17,8 @@
 --   ssh -t blacktalon kubectl -n default exec -it postgres-1 -c postgres -- \
 --     psql -U postgres -c '\password gatherbee_worker'   # typed, never echoed
 --
--- Then store the URL as a NEW item in Bitwarden "Staging - GatherBee":
--- WORKER_DATABASE_URL = the app's DATABASE_URL with this user and password,
--- and wire it (templates/worker.yaml): add it to externalSecrets.secrets and set
--- worker.databaseUrlSecretKey: WORKER_DATABASE_URL.
+-- Then put the URL (the app's DATABASE_URL with this user and password) in
+-- Bitwarden "Staging - GatherBee" WORKER_DATABASE_URL, the item values.yaml maps.
 --
 -- PRECHECK, expect 0 rows (an object the owner does not own is skipped by
 -- GRANT ... ON ALL TABLES):
