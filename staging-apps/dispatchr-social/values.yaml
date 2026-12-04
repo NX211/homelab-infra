@@ -242,7 +242,7 @@ staging-app:
     replicas: 1
     image:
       repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-worker
-      digest: "sha256:4433b71fc53504e9216eaa502182528b20b3a91d8d4fce7f54dc44ea90279bf2" # v0.4.3; updated by CI/CD (seeded to prod parity 2026-08-17)
+      digest: "sha256:58f5d2e68249c4338200a1aafd68b39fc5953077e5d00330ab9f787547727213" # v0.4.3; updated by CI/CD (seeded to prod parity 2026-08-17)
     command: ["tsx", "packages/core/src/jobs/worker.ts"]
     healthPort: 8080
     healthPath: /healthz
