@@ -27,11 +27,11 @@ staging-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web-migrate
-    digest: "sha256:b588000dac8bf9f3dbb4413e5401ca4e7ff2883155d084671a9b2e8a1f4c0458" # Updated by CI/CD
+    digest: "sha256:879c6bdebefc683c7c66e03a9a7a513538b472abeba749e15d115089bc30ac99" # Updated by CI/CD
   image:
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web
     pullPolicy: IfNotPresent
-    digest: "sha256:2ca078be9e386fccc1f50be37c50473fb75fd0adfc8c8b87c8362e960861c1fd" # Updated by CI/CD
+    digest: "sha256:e7ef3bec4bc7a125bf6ae9c4cab7790286ce869a2b74728995a975dc77634c0d" # Updated by CI/CD
   imagePullSecrets:
     - name: gcr-pull-secret-jlshaw
   # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
