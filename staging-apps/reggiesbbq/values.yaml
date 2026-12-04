@@ -180,12 +180,16 @@ nextjs-app:
       value: production
     - name: APP_ENV
       value: staging
-    # The business profile turns the customer app on, but its sign-in is prod
-    # only for now (ANDROID_APP_PACKAGE names the prod app; config-contract.json).
-    # Held off, it reads as off without a Sentry warning on every boot. Drop
-    # this when staging gets its own build's package: held wins over env.
-    - name: FEATURES_HELD_OFF
-      value: customerApp
+    # The customer app (on via the business profile) signs in the staging
+    # variant of the Android app, not the prod one config-contract.json names.
+    # Staging builds are local debug builds (customer-app-release builds only
+    # the prod variant), so the cert is the React Native template's public
+    # debug keystore: acceptable here, never in prod. PLAY_INTEGRITY_MODE stays
+    # unset (monitor) — debug builds can't pass an enforced check.
+    - name: ANDROID_APP_PACKAGE
+      value: app.reggiesbbq.mobile.staging
+    - name: ANDROID_APP_CERT_SHA256
+      value: FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C
     # Sentry environment for server/edge events. Staging runs the prod image,
     # so without this its events fall through to the build-time value and are
     # filed as `production` (REGGIESBBQ-WEB-6/-A/-B came from staging). Peer
