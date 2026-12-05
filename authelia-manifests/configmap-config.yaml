@@ -65,10 +65,6 @@ data:
         - "^/api/.*$"
         - "^/identity/.*$"
         - "^/triggers/.*$"
-      - domain: api.authoritah.com
-        policy: two_factor
-        subject:
-        - "group:admin"
       - domain: sonarr.authoritah.tv
         policy: two_factor
         subject:
