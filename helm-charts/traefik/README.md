@@ -13,7 +13,6 @@ Traefik ingress controller for k3s homelab cluster with Let's Encrypt DNS challe
   - global-rate-limit
   - compression
   - circuit-breaker
-  - inflight-limit
   - retry
   - internal-only (IP allowlist)
   - auth-rate-limit

@@ -79,21 +79,6 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: inflight-limit
-  namespace: default
-  labels:
-    app: traefik
-spec:
-  inFlightReq:
-    amount: 100
-    sourceCriterion:
-      ipStrategy:
-        depth: 1
-
----
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
   name: retry
   namespace: default
   labels:
