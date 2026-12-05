@@ -44,7 +44,6 @@ data:
     10.43.5.100 login.authoritah.com
     10.43.5.100 login.authoritah.tv
     10.43.5.100 dashboard.authoritah.com
-    10.43.5.100 api.authoritah.com
     10.43.5.100 cd.authoritah.com
     10.43.5.100 grafana.authoritah.com
     10.43.5.100 metrics.authoritah.com
