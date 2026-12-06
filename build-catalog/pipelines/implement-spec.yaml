@@ -3490,6 +3490,15 @@ spec:
 
               cd "${WS}/fresh"
 
+              # next-env.d.ts is generated, and `next dev` during verification
+              # rewrites it to the dev type paths (reggiesbbq#247 shipped that).
+              # Keep the committed copy.
+              NEXT_ENV=':(glob)**/next-env.d.ts'
+              NEXT_ENV_FILES="$(git ls-files -- "$NEXT_ENV")" # an assignment keeps set -e
+              if [ -n "$NEXT_ENV_FILES" ]; then
+                git checkout HEAD -- "$NEXT_ENV"
+              fi
+
               # A no-change run is only "nothing to publish" when there is no
               # open PR to refresh. A continuation that re-verified the branch
               # as it stands must still deliver the FRESH verdict to the PR —
