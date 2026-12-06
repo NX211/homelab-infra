@@ -146,8 +146,6 @@ staging-app:
         key: b8f7e211-09dc-4c4a-b1ad-b435016192aa
       - name: FORM_WEBHOOK_SECRET
         key: 34014874-fc8d-4f3a-8b89-b43501619314
-      - name: MEETING_RECORDINGS_SCHEDULER_SECRET
-        key: 2f65cdbf-c20a-45e4-8a4c-b43501619355
       # Google OAuth & Services
       - name: GOOGLE_CLIENT_ID
         key: 08650b9d-56bb-4bef-85fa-b435016193cd
