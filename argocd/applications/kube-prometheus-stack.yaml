@@ -228,6 +228,11 @@ spec:
             nodeExporterRecording: true
             prometheus: true
             prometheusOperator: true
+          # Replaced by monitoring-manifests/prometheusrules-workloads.yaml,
+          # which stops them paging on leftover failed Jobs and Tekton pods.
+          disabled:
+            KubeJobFailed: true
+            KubePodNotReady: true
 
   destination:
     server: https://kubernetes.default.svc
