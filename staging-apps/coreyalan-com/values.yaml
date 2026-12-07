@@ -29,11 +29,11 @@ staging-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/corey-alan-prod/coreyalan/coreyalan-web-migrate
-    digest: "sha256:b368bdce344d1f0d9262fffc988a072b683e86936ca0da290ee938b380005b03" # Updated by CI/CD
+    digest: "sha256:9c42b87701f579d0ddc11f6c5be953c2a429cc2eea0980f6bf2331a0eeeeee19" # Updated by CI/CD
   image:
     repository: us-central1-docker.pkg.dev/corey-alan-prod/coreyalan/coreyalan-web
     pullPolicy: IfNotPresent
-    digest: "sha256:b01cb6a49ff5b35889dad9ab351192763e8f2019c78354af52682c1ff3d9efb7" # Updated by CI/CD
+    digest: "sha256:94ddc18d2dc2b7f9a82fd9a8a70591061c498beefa315168eeb03136a30f4ea0" # Updated by CI/CD
   imagePullSecrets:
     - name: gcr-pull-secret-coreyalan
   # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
