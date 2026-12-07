@@ -1,0 +1,100 @@
+---
+# Replacements for three kube-prometheus-stack default alerts that page on
+# leftovers rather than on anything still wrong. The defaults are switched off
+# under defaultRules.disabled in argocd/applications/kube-prometheus-stack.yaml.
+#
+# KubeJobFailed fires for as long as a failed Job object exists. CronJobs keep
+# their last 3 failed Jobs (failedJobsHistoryLimit) with no TTL, so one failed
+# run during a deploy kept the alert active, re-notifying every 12h, long after
+# the next run succeeded. In early December, 16 such Jobs paged for five days
+# while every CronJob behind them was succeeding. The staging apps render two
+# different charts (staging-app here, nextjs-app from platform-infra), so the
+# fix belongs on the alert side, not in each chart's retention.
+#
+# - KubeJobFailed now ignores Jobs owned by a CronJob.
+# - KubeCronJobFailing covers those instead, and asks the question that
+#   matters: has this CronJob's latest run not succeeded? It clears on the next
+#   success, whatever failed Jobs are still lying around.
+# - KubePodNotReady also ignores pods owned by a Tekton TaskRun. A failed run
+#   leaves a Failed pod until the pruner deletes the run (24h), and the default
+#   already makes the same exception for Job-owned pods. Pipeline failures are
+#   reported by the pipelines themselves, not through Alertmanager.
+#
+# The `release` label is load-bearing: this Prometheus selects rules with
+# `ruleSelector.matchLabels.release: kube-prometheus-stack`.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: workloads
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: workloads.rules
+      rules:
+        - alert: KubeJobFailed
+          # The upstream expression, minus CronJob-owned Jobs.
+          expr: |
+            kube_job_failed{job="kube-state-metrics"} > 0
+              unless on (namespace, job_name)
+            kube_job_owner{job="kube-state-metrics", owner_kind="CronJob"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Job failed to complete.
+            description: >-
+              Job {{ $labels.namespace }}/{{ $labels.job_name }} failed to
+              complete. Removing the failed Job clears this alert.
+        - alert: KubeCronJobFailing
+          # Last schedule more than an hour after the last success means the
+          # latest run did not succeed. While a run is active the gap is
+          # meaningless (a daily job reads ~24h until it finishes), so active
+          # CronJobs are skipped. The second branch covers a CronJob that has
+          # never succeeded.
+          expr: |
+            (
+              (
+                kube_cronjob_status_last_schedule_time{job="kube-state-metrics"}
+                  - on (namespace, cronjob)
+                kube_cronjob_status_last_successful_time{job="kube-state-metrics"}
+              ) > 3600
+              or
+              (
+                kube_cronjob_status_last_schedule_time{job="kube-state-metrics"}
+                  unless on (namespace, cronjob)
+                kube_cronjob_status_last_successful_time{job="kube-state-metrics"}
+              )
+            )
+              unless on (namespace, cronjob)
+            (kube_cronjob_status_active{job="kube-state-metrics"} > 0)
+              unless on (namespace, cronjob)
+            (kube_cronjob_spec_suspend{job="kube-state-metrics"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: CronJob's latest run has not succeeded.
+            description: >-
+              CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} was last
+              scheduled after its last success and has no run in progress, so
+              its latest run failed. Clears on the next successful run.
+        - alert: KubePodNotReady
+          # The upstream expression with TaskRun added to the excluded owners.
+          expr: |
+            sum by (namespace, pod, cluster) (
+              max by (namespace, pod, cluster) (
+                kube_pod_status_phase{job="kube-state-metrics", phase=~"Pending|Unknown|Failed"}
+              ) * on (namespace, pod, cluster) group_left(owner_kind) topk by (namespace, pod, cluster) (
+                1, max by (namespace, pod, owner_kind, cluster) (kube_pod_owner{owner_kind!~"Job|TaskRun"})
+              )
+            ) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Pod has been in a non-ready state for more than 15 minutes.
+            description: >-
+              Pod {{ $labels.namespace }}/{{ $labels.pod }} has been in a
+              non-ready state for longer than 15 minutes.
