@@ -77,6 +77,11 @@ staging-app:
       value: https://staging.coreyalan.com
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
+    # Security batch D rollout: report to Sentry first, set enforce once the stream is clean.
+    - name: CSP_MODE
+      value: report
+    - name: CSRF_MODE
+      value: report
     # Redis Sentinel (prod parity — same redis-ng-sentinel endpoint as prod)
     - name: REDIS_SENTINEL_HOST
       value: redis-ng-sentinel.redis.svc.cluster.local
