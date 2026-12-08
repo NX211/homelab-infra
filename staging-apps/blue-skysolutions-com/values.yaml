@@ -87,6 +87,8 @@ nextjs-app:
       value: https://staging.blue-skysolutions.com
     - name: NEXT_PUBLIC_APP_NAME
       value: Blue Sky Solutions
+    - name: SENTRY_ENVIRONMENT
+      value: staging
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
     - name: STORAGE_PROVIDER

@@ -81,6 +81,8 @@ staging-app:
       value: --max-old-space-size=1024
     - name: NEXT_PUBLIC_APP_URL
       value: https://staging.capturly.app
+    - name: SENTRY_ENVIRONMENT
+      value: staging
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
     # ---- SeaweedFS S3 endpoint (in-cluster) ----

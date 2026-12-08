@@ -87,6 +87,8 @@ staging-app:
     # (the code falls back to contact@jlshawconsulting.com).
     - name: CONTACT_FORM_TO
       value: contact@coreyalan.com
+    - name: SENTRY_ENVIRONMENT
+      value: staging
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
     # Redis (redis-ng Sentinel). jlshaw's client (src/lib/redis/client.ts) takes

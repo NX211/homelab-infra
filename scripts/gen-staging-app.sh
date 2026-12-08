@@ -165,6 +165,7 @@ cat <<EOF
     port: 3000
   ingress:
     enabled: true
+    # Sentry tags the browser environment from the staging. host label; keep it.
     host: staging.${DOMAIN}
     clusterIssuer: letsencrypt-prod
     # On-LAN/in-cluster by default; the allowlist-reconciler unions reviewer IPs
@@ -185,6 +186,9 @@ cat <<EOF
       value: https://staging.${DOMAIN}
     - name: NEXT_PUBLIC_APP_URL
       value: https://staging.${DOMAIN}
+    # NEXT_PUBLIC_ twin is legacy; drop once every app reads SENTRY_ENVIRONMENT.
+    - name: SENTRY_ENVIRONMENT
+      value: staging
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
   envFrom:
