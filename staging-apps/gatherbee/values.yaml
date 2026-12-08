@@ -41,6 +41,7 @@ nextjs-app:
       - {name: family-digest, schedule: "0 22 * * 0", path: /api/cron/family-digest}
       - {name: split-transfer-sweep, schedule: "20 * * * *", path: /api/cron/split-transfer-sweep}
       - {name: native-auth-purge, schedule: "*/15 * * * *", path: /api/cron/native-auth-purge}
+      - {name: register-reminders, schedule: "*/15 * * * *", path: /api/cron/register-reminders}
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
   image:
