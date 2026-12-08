@@ -70,21 +70,6 @@ data:
     done
     echo "refreshed ${NS}: ${SECRETS}"
 
-    # Control-plane provisioning-engine (coreyalan-provisioning AR) — same token.
-    printf '%s\n' \
-      'apiVersion: v1' \
-      'kind: Secret' \
-      'metadata:' \
-      '  name: gcr-pull-secret-provisioning-engine' \
-      '  namespace: provisioning' \
-      '  annotations:' \
-      '    reloader.stakater.com/ignore: "true"' \
-      'type: kubernetes.io/dockerconfigjson' \
-      'data:' \
-      "  .dockerconfigjson: ${DOCKERCFG_B64}" \
-      | kubectl apply -f -
-    echo "refreshed provisioning: gcr-pull-secret-provisioning-engine"
-
     # capturly-live (live.capturly.app web + signaling, capturly AR) — same token.
     printf '%s\n' \
       'apiVersion: v1' \
