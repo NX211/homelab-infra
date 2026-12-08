@@ -12,7 +12,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/blue-skysolutions/blue-skysolutions/blue-skysolutions-web
     pullPolicy: IfNotPresent
-    digest: "sha256:b7b4f8989aee0cfdc368f90f355379deb0da2f3b6ca643d65338c95b77b4d991" # written by gitops-staging-update.yml
+    digest: "sha256:286b5008e75725da378e231efd948bf5a07cb664effa43cc353efe56c99ac9ee" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also set on the
   # ServiceAccount.
   imagePullSecrets:
