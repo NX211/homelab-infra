@@ -10,7 +10,7 @@ metadata:
   namespace: ar-pull-system
 ---
 # Least privilege: the refresher only writes the image-pull secrets, only in the
-# staging namespace where the apps run.
+# namespaces it serves (staging here, capturly-live below).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

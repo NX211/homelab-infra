@@ -40,8 +40,8 @@ misconfigurations:
       consuming namespace, and chains-token-refresher exists to write one Secret.
       RBAC cannot scope `create` by resourceName, so that verb is namespace-wide;
       update/patch are name-scoped, so neither can touch other Secrets. Ends for
-      ar-token-refresher when its remaining namespaces (staging, provisioning,
-      capturly-live) move to ESO GCRAccessToken tokens and it is deleted.
+      ar-token-refresher when its remaining namespaces (staging, capturly-live)
+      move to ESO GCRAccessToken tokens and it is deleted.
     expired_at: 2027-01-30
   - id: KSV-0113
     paths:

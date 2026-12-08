@@ -2,8 +2,7 @@
 # Artifact Registry pull secret for provisioning-engine, from the ESO-minted
 # token (external-secrets-operator/manifests/artifact-registry-generator.yaml).
 # This namespace must be listed in that store's conditions. Refreshed every 2m;
-# tokens last 15m. Same name as the ar-token-refresher copy it replaces, so ESO
-# adopts the existing Secret and the Deployment is unchanged.
+# tokens last 15m. Replaces ar-token-refresher's copy.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
