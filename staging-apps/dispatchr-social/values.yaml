@@ -73,6 +73,8 @@ staging-app:
       value: production
     - name: NEXT_PUBLIC_APP_URL
       value: https://staging.dispatchr.social
+    - name: SENTRY_ENVIRONMENT
+      value: staging
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
     # Web-created jobs publish to the dedicated staging queue. Unset, the topic

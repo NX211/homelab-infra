@@ -75,6 +75,8 @@ staging-app:
     # Build-time only (inlined); kept as a local-dev fallback.
     - name: NEXT_PUBLIC_APP_URL
       value: https://staging.coreyalan.com
+    - name: SENTRY_ENVIRONMENT
+      value: staging
     - name: NEXT_PUBLIC_SENTRY_ENVIRONMENT
       value: staging
     # Security batch D rollout: report to Sentry first, set enforce once the stream is clean.
