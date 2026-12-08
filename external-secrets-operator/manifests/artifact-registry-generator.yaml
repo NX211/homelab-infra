@@ -74,6 +74,7 @@ spec:
         - blue-skysolutions-com-staging
         - reggiesbbq-staging
         - showcase-staging
+        - provisioning
   provider:
     kubernetes:
       server:

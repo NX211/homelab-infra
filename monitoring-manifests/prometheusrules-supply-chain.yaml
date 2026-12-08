@@ -139,6 +139,6 @@ spec:
               refresher has not succeeded in over 50 minutes.
             description: >-
               ar-token-refresher rewrites the gcr-pull-secret-* secrets that
-              staging, provisioning and capturly-live pull with. Existing pods
+              staging and capturly-live pull with. Existing pods
               keep running; new pulls start failing ImagePullBackOff once the
               token expires. Runbook: ar-token-refresher/README.md
