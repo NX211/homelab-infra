@@ -58,14 +58,10 @@ spec:
           containerPort: {{ .Values.watchstate.service.port }}
           protocol: TCP
         env:
-        - name: WS_TZ
-          value: {{ .Values.watchstate.env.WS_TZ | quote }}
-        - name: WS_CRON_IMPORT
-          value: {{ .Values.watchstate.env.WS_CRON_IMPORT | quote }}
-        - name: WS_CRON_EXPORT
-          value: {{ .Values.watchstate.env.WS_CRON_EXPORT | quote }}
-        - name: WS_API_AUTO
-          value: {{ .Values.watchstate.env.WS_API_AUTO | quote }}
+        {{- range $name, $value := .Values.watchstate.env }}
+        - name: {{ $name }}
+          value: {{ $value | quote }}
+        {{- end }}
         volumeMounts:
         - name: config
           mountPath: /config
