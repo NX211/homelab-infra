@@ -18,3 +18,27 @@ spec:
   tls:
     secretName: {{ include "plex.fullname" . }}-tls
 {{- end }}
+{{- if .Values.plexDirect.certHash }}
+---
+# Remote access is published as public 443 (ManualPortMappingPort), so plex.tv
+# hands clients https://<ip-dashed>.<certHash>.plex.direct:443 alongside
+# authoritah.tv. Terminating that at Traefik serves its default cert and the
+# connection fails, leaving apps that don't fall back to the custom URL on the
+# relay. Pass it through so Plex presents its own plex.direct certificate.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: {{ include "plex.fullname" . }}-plex-direct
+  labels:
+    {{- include "plex.labels" . | nindent 4 }}
+spec:
+  entryPoints:
+    - websecure
+  routes:
+  - match: HostSNIRegexp(`^[0-9a-f-]+\.{{ .Values.plexDirect.certHash }}\.plex\.direct$`)
+    services:
+    - name: {{ include "plex.fullname" . }}
+      port: {{ .Values.service.port }}
+  tls:
+    passthrough: true
+{{- end }}
