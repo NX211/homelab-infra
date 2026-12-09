@@ -163,8 +163,6 @@ staging-app:
         key: f8237cfe-738f-4d00-a6d8-b4350161c098
       - name: GOOGLE_WORKSPACE_ADMIN_EMAIL
         key: 99bf02ee-6bb1-432d-b8ce-b4350161c168
-      - name: GOOGLE_CALENDAR_ADMIN_EMAIL
-        key: bb77077b-15d7-49ec-9937-b4350161c233
       - name: GCS_MEETING_RECORDINGS_BUCKET
         key: 2d3ab873-1066-4a81-888f-b4350161c2fb
       # Stripe
