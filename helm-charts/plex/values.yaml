@@ -58,9 +58,11 @@ persistence:
     preroll:
       hostPath: /blacktalon/media/preroll
 
-# Hardware transcoding
+# Hardware transcoding. Off: blacktalon's only display device is the BMC's
+# Matrox G200eR2 (card0, no render node), which has no video encoder, so this
+# only ran the container privileged for nothing. Transcodes are CPU (libx264).
 hwTranscode:
-  enabled: true
+  enabled: false
 
 # Environment variables
 env:
