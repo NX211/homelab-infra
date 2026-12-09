@@ -74,6 +74,11 @@ watchstate:
     WS_CRON_IMPORT: "true"
     WS_CRON_EXPORT: "true"
     WS_API_AUTO: "true"
+    # One request at a time. The default fires the whole import in parallel
+    # (~50 library pages at once at :00 every hour), which exhausted Plex's
+    # database connections and stalled it for ~3 minutes each hour (30k slow
+    # queries/hour, 186s responses), taking Jellyfin's /health down with it.
+    WS_HTTP_SYNC_REQUESTS: "true"
   persistence:
     config:
       enabled: true
