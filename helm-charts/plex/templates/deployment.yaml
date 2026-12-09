@@ -66,6 +66,10 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /config
+        {{- if .Values.transcode.enabled }}
+        - name: transcode
+          mountPath: /transcode
+        {{- end }}
         {{- if .Values.persistence.media.enabled }}
         - name: movies
           mountPath: /movies
@@ -114,6 +118,15 @@ spec:
         persistentVolumeClaim:
           claimName: {{ include "plex.fullname" . }}-config
         {{- end }}
+      {{- if .Values.transcode.enabled }}
+      # RAM-backed scratch for the transcoder (Settings > Transcoder > temporary
+      # directory = /transcode). tmpfs counts against the memory limit, which is
+      # sized to leave room for it.
+      - name: transcode
+        emptyDir:
+          medium: Memory
+          sizeLimit: {{ .Values.transcode.sizeLimit }}
+      {{- end }}
       {{- if .Values.persistence.media.enabled }}
       - name: movies
         hostPath:

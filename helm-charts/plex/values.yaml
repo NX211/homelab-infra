@@ -71,10 +71,18 @@ env:
 
 # Resource limits. No GPU on blacktalon, so transcodes are CPU-only and
 # were pinned at the old 4-core cap.
+# Transcoder scratch space in RAM, mounted at /transcode. Plex's transcoder
+# temp directory must point there (TranscoderTempDirectory), otherwise it keeps
+# writing into the container's root filesystem.
+transcode:
+  enabled: true
+  sizeLimit: 6Gi
+
 resources:
   requests:
     cpu: 2000m
     memory: 2Gi
   limits:
     cpu: 8000m
-    memory: 8Gi
+    # 8Gi for Plex plus the 6Gi transcode tmpfs, which is charged to the pod.
+    memory: 14Gi
