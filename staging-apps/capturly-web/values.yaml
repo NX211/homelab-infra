@@ -35,11 +35,11 @@ staging-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web-migrate
-    digest: "sha256:852d00abb3458e926f0d7571402b8603226d14d2288f82f4266a5acbc8d0bacc" # Updated by CI/CD
+    digest: "sha256:ff03525740bc1495e8dae987820ee31db9f24fe01b93a8b9c89c1df46815f441" # Updated by CI/CD
   image:
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web
     pullPolicy: IfNotPresent
-    digest: "sha256:db2f67364dd32187294c95b7ee1f5858718c882f987830e1e371b7a631c09360" # Updated by CI/CD
+    digest: "sha256:be24fd121a2cc42c05a80ddfd0531dedfe0538da877fa002d741f87c92e4067e" # Updated by CI/CD
   imagePullSecrets:
     - name: gcr-pull-secret-capturly-web
   # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
