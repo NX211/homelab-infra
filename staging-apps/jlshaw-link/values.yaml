@@ -1,61 +1,107 @@
-# JL Shaw Link - Staging Values
-# Build once, deploy many: same image as prod, different config
+# jlshawconsulting.com - Staging Values
+# Same image as prod, rendered by the same chart (nextjs-app, from
+# platform-infra). Differences from prod's helm-charts/jlshaw-link values are
+# staging facts: in-cluster Postgres instead of Cloud SQL, Bitwarden instead of
+# GCP Secret Manager, object storage in in-cluster SeaweedFS, an Artifact
+# Registry pull secret, Traefik in `default`, the reviewer allowlist, no crons
+# (prod's send mail and invoices), and smaller sizes.
 
-staging-app:
-  appName: jlshaw
-  appLabel: JLShaw
+nextjs-app:
+  # Every object keeps the jlshaw-link-staging name (Service, TLS secret; Port
+  # maps reports by this prefix).
   fullnameOverride: jlshaw-link-staging
-  replicaCount: 1
-  # Reloader watches referenced Secrets + ConfigMaps and rolls this Deployment
-  # when any change. Matches the prod opt-in in platform-infra/helm-charts/jlshaw-link.
+  # Reloader rolls the Deployment when a referenced Secret or ConfigMap
+  # changes, as on prod.
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
-  # Per-app Bitwarden secret store (least privilege)
-  bitwarden:
-    projectID: "2339785b-1aff-45ca-bd1e-b42200fc7070"
-    organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
-    credentialsSecret: bitwarden-staging-jlshaw-credentials
-  # The database and role already exist. Off removes the db-init hook and its
-  # credentials ExternalSecret, so no Postgres superuser credential lands in
-  # this namespace; migrate and the app read DATABASE_URL from the app Secret.
-  database:
+
+  image:
+    repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web
+    digest: "sha256:86d407a2b24dcccd93db86b04063c20fccc21a5a29e2eafd85de8c031612a7aa" # written by gitops-staging-update.yml
+  # ESO keeps this secret current (templates/image-pull.yaml); also on the
+  # ServiceAccount, so the migrate Job pulls with it.
+  imagePullSecrets:
+    - name: gcr-pull-secret-jlshaw
+
+  ingress:
+    host: staging.jlshawconsulting.com
+    middlewares:
+      - name: jlshaw-link-staging-ipallowlist
+
+  # Surge first: the chart's prod default (maxSurge 0) removes the only
+  # replica before its replacement is Ready.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  autoscaling:
+    minReplicas: 1
+    maxReplicas: 2
+  resources:
+    requests:
+      memory: 256Mi
+    limits:
+      # 1000m: cold start compiles the whole server bundle on the main thread
+      # when the first readiness probe hits; at 500m the pod sat pinned at its
+      # limit and the kubelet killed it mid-warmup.
+      cpu: 1000m
+  # Peak: 2 replicas + 1 surge (3 CPU, 2.3Gi limits) plus the migrate Job.
+  resourceQuota:
+    requestsCpu: "2"
+    requestsMemory: 4Gi
+    limitsCpu: "4"
+    limitsMemory: 6Gi
+    pods: "15"
+
+  # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
+  # The database exists; no db-init and no superuser credential here.
+  cloudSQL:
     enabled: false
-  # Migration image (built by CI alongside the app image)
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web-migrate
-    digest: "sha256:fa95f02affa183ae978ea9558864ab21b6793c5fd5b50c2aa9cafccef2aa0348" # Updated by CI/CD
-  image:
-    repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web
-    pullPolicy: IfNotPresent
-    digest: "sha256:86d407a2b24dcccd93db86b04063c20fccc21a5a29e2eafd85de8c031612a7aa" # Updated by CI/CD
-  # ESO keeps this pull secret current (templates/image-pull.yaml).
-  imagePullSecrets:
-    - name: gcr-pull-secret-jlshaw
-  service:
-    type: ClusterIP
-    port: 3000
-  ingress:
+    digest: "sha256:fa95f02affa183ae978ea9558864ab21b6793c5fd5b50c2aa9cafccef2aa0348" # written by gitops-staging-update.yml
+
+  authRateLimit:
     enabled: true
-    host: staging.jlshawconsulting.com
-    clusterIssuer: letsencrypt-prod
-    # Restrict access to on-LAN/in-cluster sources (RFC1918). The external base
-    # CIDR is injected at runtime by the allowlist-reconciler from Bitwarden
-    # (STAGING_BASE_ALLOWLIST_CIDR), so it stays out of this public repo.
-    ipAllowList:
-      enabled: true
-      sourceRange:
-        - 10.0.0.0/8
-        - 172.16.0.0/12
-        - 192.168.0.0/16
-      # Review-access flow: the in-cluster allowlist-reconciler manages this
-      # Middleware's sourceRange (base ∪ reviewer IPs). Renders the discovery
-      # ConfigMap the reconciler polls. Without this, a reviewer's grant is
-      # recorded in coreyalan but never applied here, so the site-access page
-      # hangs on "Setting up your access".
-      # appName MUST equal the StagingSite.infraAppName entered in the admin UI.
-      reconcilerManaged: true
-      appName: jlshaw-link
+    paths:
+      - path: /api/auth/callback/credentials
+        tier: strict
+      - path: /api/auth/signin
+        tier: strict
+        prefixMatch: true
+      - path: /api/auth/forgot-password
+        tier: strict
+      - path: /api/auth/reset-password
+        tier: strict
+      - path: /api/newsletter/subscribe
+        tier: moderate
+
+  networkPolicy:
+    ingressControllerNamespace: default
+    # Stripe, Google sign-in, Mailgun, SignWell, coreyalan.com, Sentry.
+    publicEgress: true
+    additionalEgress:
+      # Postgres (CNPG cluster `postgres` in `default`).
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: default
+            podSelector:
+              matchLabels:
+                cnpg.io/cluster: postgres
+        ports:
+          - protocol: TCP
+            port: 5432
+  # redis-apps, as on prod.
+  redis:
+    enabled: true
+  serviceAccount:
+    name: jlshaw-app
+    annotations:
+      # Before the migrate hook (wave -1), which runs as this ServiceAccount
+      # and pulls with its imagePullSecrets.
+      argocd.argoproj.io/sync-wave: "-5"
   env:
     - name: NODE_ENV
       value: production
@@ -106,7 +152,7 @@ staging-app:
       value: https://staging.showcase.coreyalan.com
     # Object storage. Prod uses native GCS (Workload Identity) for the member
     # resource library, course resources and certificates; staging has no GCP
-    # identity, so it uses the in-cluster SeaweedFS S3 gateway instead. The
+    # identity wired to this app, so it uses the in-cluster SeaweedFS S3 gateway instead. The
     # `jlshaw` SeaweedFS identity is scoped to the two env-suffixed buckets
     # below; the mirror seed rewrites prod's GCS file URLs onto the resources
     # bucket host (see prisma/seeds/staging-mirror MIRROR_RESOURCES_BASE).
@@ -144,118 +190,110 @@ staging-app:
   envFrom:
     - secretRef:
         name: jlshaw-staging-secrets
-  # External Secrets (Bitwarden staging project)
-  externalSecrets:
-    enabled: true
-    secretName: jlshaw-staging-secrets
-    refreshInterval: 1h
-    secrets:
-      - name: DATABASE_URL
-        key: f4ff2759-26bf-429b-bf7e-b42200fce459
-      - name: NEXTAUTH_SECRET
-        key: 9d40c8bd-79a9-4c23-a005-b42200fda1e6
-      - name: NEXTAUTH_URL
-        key: 25bbb302-f511-448b-8ec9-b42200fdf4e0
-      - name: STRIPE_SECRET_KEY
-        key: e47cc9f5-7a34-4fec-8da0-b42200fe268c
-      - name: STRIPE_WEBHOOK_SECRET
-        key: da8c77a7-3f3d-4f45-9d05-b42200fe4295
-      - name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-        key: a78b26a6-be33-40e2-a259-b42200fe5d3d
-      - name: INTERNAL_API_SECRET
-        key: e94a27a0-ae78-4cd6-87b5-b42200fe99f1
-      - name: CRON_SECRET
-        key: 6aa33b1f-6133-42da-aa73-b42200fec4c5
-      - name: API_KEY_HASH_SECRET
-        key: 5aa854b6-bcd6-41bb-8f89-b43000efdc6b
-      # Google sign-in. Staging's own OAuth client (redirect URI differs from prod).
-      - name: GOOGLE_CLIENT_ID
-        key: 1e5029bb-a94d-4df3-9093-b4640160936f
-      - name: GOOGLE_CLIENT_SECRET
-        key: 3f29dbe0-70a9-475e-be0d-b4640160a958
-      # AES-256-GCM key for stored API keys (src/lib/crypto/encrypt.ts throws
-      # without it). Staging's own value, created 2026-06-09 and never mapped.
-      - name: ENCRYPTION_KEY
-        key: 8dce6f63-6e55-4db7-959b-b464015eff4d
-      # Mailgun sandbox (staging standard): delivers only to the sandbox's
-      # authorized recipients, and From must sit on the sandbox domain or the
-      # real domain's DMARC p=reject drops it. No signing/admin key mapped, so
-      # webhook reconcile stays off (apps sharing the sandbox would fight).
-      - name: MAILGUN_API_KEY
-        key: 3f73a306-10d5-42be-b8fb-b464015d5f35
-      - name: MAILGUN_DOMAIN
-        key: c3e0bb2a-413b-4bc2-817b-b464015dac15
-      - name: EMAIL_FROM
-        key: fb2988fe-64ea-4164-8fc2-b464015eb9ea
-      # Same value as redis-credentials (helm-charts/redis externalsecret).
-      - name: REDIS_PASSWORD
-        key: a32f3666-4157-478b-b7df-b46f0113e45f
-      # FasterFixes feedback widget — staging only
-      - name: FASTERFIXES_API_KEY
-        key: 70b511ff-d684-4f02-b23d-b458016f54b4
-      # coreyalan.com V1 partner API integration — only the credentials
-      # live in Bitwarden. COREYALAN_API_URL and COREYALAN_TICKET_SOURCE
-      # are non-secret config; see the inline `env:` block above.
-      - name: COREYALAN_API_KEY
-        key: 2e25370f-cab8-45ae-9a4d-b4640121f477
-      - name: COREYALAN_WEBHOOK_SECRET
-        key: a0f2b1c1-415b-472c-a421-b4640121ff7d
-      # SeaweedFS S3 credentials for STORAGE_PROVIDER=s3 above. The `jlshaw`
-      # identity in the seaweedfs-s3-config-json blob (Read/Write/List on the two
-      # jlshaw-link-*-staging buckets) shares these exact values.
-      - name: S3_ACCESS_KEY_ID
-        key: 191ad962-e794-4454-bd3f-b46401642956
-      - name: S3_SECRET_ACCESS_KEY
-        key: b94e5662-0a44-43b0-aff6-b46401642996
-      # SignWell e-signature: a dedicated staging API key in the JL Shaw
-      # workspace. Staging deliberately has NO SignWell webhook and no
-      # SIGNWELL_WEBHOOK_ID. SignWell posts every account event to each
-      # registered callback, and jlshaw doesn't scope documents to an API app,
-      # so a staging webhook would receive production signing events (client
-      # PII). With the id unset, /api/webhooks/signwell rejects every delivery
-      # before processing. SIGNWELL_TEST_MODE is plain env above; template-id
-      # env vars stay unset until the client templates exist.
-      - name: SIGNWELL_API_KEY
-        key: 20ec28f3-7431-495f-aa61-b48d00ea8432
-      # Capturly (training testimonial video). Both created as random
-      # placeholders — replace the VALUES in Bitwarden: the API key from the
-      # client's Capturly workspace, the webhook secret from registering
-      # https://<staging-host>/api/webhooks/capturly. Video stays off until the
-      # key is a real cap_live_/cap_test_ key; stars + text work regardless.
-      - name: CAPTURLY_API_KEY
-        key: 6a032554-d719-416e-befd-b4f8014f8ce1
-      - name: CAPTURLY_WEBHOOK_SECRET
-        key: c303349d-33a4-4a09-b7ce-b4f8014f8d19
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      # 1000m: cold start compiles the whole server bundle on the main thread
-      # when the first readiness probe hits; at 500m the pod sat pinned at its
-      # limit with the event loop starved, failing even the trivial liveness
-      # route until the kubelet killed it mid-warmup (restart bursts on every
-      # jlshaw staging rollout).
-      cpu: 1000m
-      memory: 768Mi
-  # Liveness = process-only check; readiness = DB+Redis. Avoids restarting the
-  # pod on a dependency blip (and rendering the SSR homepage on every probe).
-  # The chart has no startupProbe support, so the long initialDelay stands in
-  # for one: liveness must not kill the pod before the cold-start compile
-  # storm finishes.
+  # Liveness is a dependency-free process check; readiness pings DB + Redis.
+  # The app has no startupProbe, so the long initial delay keeps liveness from
+  # killing the pod during the cold-start compile.
   livenessProbe:
-    enabled: true
-    path: /api/health/live
-    port: 3000
+    httpGet:
+      path: /api/health/live
     initialDelaySeconds: 180
-    periodSeconds: 10
-    timeoutSeconds: 5
     failureThreshold: 6
   readinessProbe:
-    enabled: true
-    path: /api/health
-    port: 3000
-    initialDelaySeconds: 10
-    periodSeconds: 5
-    timeoutSeconds: 3
-    failureThreshold: 3
+    httpGet:
+      path: /api/health
+
+# --- Staging-only objects (templates/) ---
+bitwarden:
+  projectID: "2339785b-1aff-45ca-bd1e-b42200fc7070"
+  organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
+  credentialsSecret: bitwarden-staging-jlshaw-credentials
+# Reviewer IP allowlist. appName MUST equal the StagingSite.infraAppName in
+# coreyalan.com's admin UI. The external base CIDR is injected at runtime by
+# the allowlist-reconciler, so it stays out of this public repo.
+ipAllowList:
+  enabled: true
+  appName: jlshaw-link
+  sourceRange:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+externalSecrets:
+  secretName: jlshaw-staging-secrets
+  refreshInterval: 1h
+  secrets:
+    - name: DATABASE_URL
+      key: f4ff2759-26bf-429b-bf7e-b42200fce459
+    - name: NEXTAUTH_SECRET
+      key: 9d40c8bd-79a9-4c23-a005-b42200fda1e6
+    - name: NEXTAUTH_URL
+      key: 25bbb302-f511-448b-8ec9-b42200fdf4e0
+    - name: STRIPE_SECRET_KEY
+      key: e47cc9f5-7a34-4fec-8da0-b42200fe268c
+    - name: STRIPE_WEBHOOK_SECRET
+      key: da8c77a7-3f3d-4f45-9d05-b42200fe4295
+    - name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+      key: a78b26a6-be33-40e2-a259-b42200fe5d3d
+    - name: INTERNAL_API_SECRET
+      key: e94a27a0-ae78-4cd6-87b5-b42200fe99f1
+    - name: CRON_SECRET
+      key: 6aa33b1f-6133-42da-aa73-b42200fec4c5
+    - name: API_KEY_HASH_SECRET
+      key: 5aa854b6-bcd6-41bb-8f89-b43000efdc6b
+    # Google sign-in. Staging's own OAuth client (redirect URI differs from prod).
+    - name: GOOGLE_CLIENT_ID
+      key: 1e5029bb-a94d-4df3-9093-b4640160936f
+    - name: GOOGLE_CLIENT_SECRET
+      key: 3f29dbe0-70a9-475e-be0d-b4640160a958
+    # AES-256-GCM key for stored API keys (src/lib/crypto/encrypt.ts throws
+    # without it). Staging's own value, created 2026-06-09 and never mapped.
+    - name: ENCRYPTION_KEY
+      key: 8dce6f63-6e55-4db7-959b-b464015eff4d
+    # Mailgun sandbox (staging standard): delivers only to the sandbox's
+    # authorized recipients, and From must sit on the sandbox domain or the
+    # real domain's DMARC p=reject drops it. No signing/admin key mapped, so
+    # webhook reconcile stays off (apps sharing the sandbox would fight).
+    - name: MAILGUN_API_KEY
+      key: 3f73a306-10d5-42be-b8fb-b464015d5f35
+    - name: MAILGUN_DOMAIN
+      key: c3e0bb2a-413b-4bc2-817b-b464015dac15
+    - name: EMAIL_FROM
+      key: fb2988fe-64ea-4164-8fc2-b464015eb9ea
+    # Same value as redis-credentials (helm-charts/redis externalsecret).
+    - name: REDIS_PASSWORD
+      key: a32f3666-4157-478b-b7df-b46f0113e45f
+    # FasterFixes feedback widget — staging only
+    - name: FASTERFIXES_API_KEY
+      key: 70b511ff-d684-4f02-b23d-b458016f54b4
+    # coreyalan.com V1 partner API integration — only the credentials
+    # live in Bitwarden. COREYALAN_API_URL and COREYALAN_TICKET_SOURCE
+    # are non-secret config; see the inline `env:` block above.
+    - name: COREYALAN_API_KEY
+      key: 2e25370f-cab8-45ae-9a4d-b4640121f477
+    - name: COREYALAN_WEBHOOK_SECRET
+      key: a0f2b1c1-415b-472c-a421-b4640121ff7d
+    # SeaweedFS S3 credentials for STORAGE_PROVIDER=s3 above. The `jlshaw`
+    # identity in the seaweedfs-s3-config-json blob (Read/Write/List on the two
+    # jlshaw-link-*-staging buckets) shares these exact values.
+    - name: S3_ACCESS_KEY_ID
+      key: 191ad962-e794-4454-bd3f-b46401642956
+    - name: S3_SECRET_ACCESS_KEY
+      key: b94e5662-0a44-43b0-aff6-b46401642996
+    # SignWell e-signature: a dedicated staging API key in the JL Shaw
+    # workspace. Staging deliberately has NO SignWell webhook and no
+    # SIGNWELL_WEBHOOK_ID. SignWell posts every account event to each
+    # registered callback, and jlshaw doesn't scope documents to an API app,
+    # so a staging webhook would receive production signing events (client
+    # PII). With the id unset, /api/webhooks/signwell rejects every delivery
+    # before processing. SIGNWELL_TEST_MODE is plain env above; template-id
+    # env vars stay unset until the client templates exist.
+    - name: SIGNWELL_API_KEY
+      key: 20ec28f3-7431-495f-aa61-b48d00ea8432
+    # Capturly (training testimonial video). Both created as random
+    # placeholders — replace the VALUES in Bitwarden: the API key from the
+    # client's Capturly workspace, the webhook secret from registering
+    # https://<staging-host>/api/webhooks/capturly. Video stays off until the
+    # key is a real cap_live_/cap_test_ key; stars + text work regardless.
+    - name: CAPTURLY_API_KEY
+      key: 6a032554-d719-416e-befd-b4f8014f8ce1
+    - name: CAPTURLY_WEBHOOK_SECRET
+      key: c303349d-33a4-4a09-b7ce-b4f8014f8d19
