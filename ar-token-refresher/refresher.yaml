@@ -21,7 +21,7 @@ data:
     PULLER_SA="homelab-ar-puller@platform-infra-prod.iam.gserviceaccount.com"
     REGISTRY="us-central1-docker.pkg.dev"
     NS="staging"
-    SECRETS="gcr-pull-secret-coreyalan gcr-pull-secret-dispatchr"
+    SECRETS="gcr-pull-secret-dispatchr"
     TOKEN_FILE="/var/run/secrets/gcp-sts/token"
 
     b64() { base64 | tr -d '\n'; }
