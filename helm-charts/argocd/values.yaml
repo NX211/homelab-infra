@@ -22,6 +22,9 @@ argo-cd:
       # Read-only account for the Port Ocean ArgoCD integration (token minted for
       # it, stored via ESO). Granted role:readonly below — never admin.
       accounts.port-ocean-user: apiKey
+      # Homelab CI (staging-track) reads app status with its own account, so it
+      # has its own audit identity and policy. role:app-status below.
+      accounts.ci-readonly: apiKey
       # Argo ships no built-in health assessment for the CloudNativePG Cluster
       # CR, so the `postgresql` app perpetually reported "Unknown" health even
       # while the database was up. This Lua check reads the CR's `Ready`
@@ -105,10 +108,13 @@ argo-cd:
           - .spec.template.metadata.labels
 
     rbac:
-      # Grant the Port integration account read-only access (admin stays admin;
-      # no policy.default change so other accounts are unaffected).
+      # Grant the API accounts read-only access (admin stays admin; no
+      # policy.default change so other accounts are unaffected). app-status reads
+      # applications only: no logs, which can carry secrets.
       policy.csv: |
         g, port-ocean-user, role:readonly
+        p, role:app-status, applications, get, */*, allow
+        g, ci-readonly, role:app-status
 
     params:
       # Run server without TLS (Traefik handles TLS termination)
