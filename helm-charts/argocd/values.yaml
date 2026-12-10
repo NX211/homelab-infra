@@ -6,6 +6,14 @@ ingress:
   enabled: true
   host: cd.authoritah.com
   clusterIssuer: letsencrypt-prod
+  # Traefik sees real client IPs: the router port-forwards 443 straight to
+  # Traefik's hostPort (no proxy, no PROXY protocol, XFF not trusted), and
+  # in-cluster callers resolve the host to the Traefik ClusterIP via CoreDNS.
+  sourceRange:
+    - 10.0.0.0/8 # LAN VLANs and in-cluster pods
+    - 192.168.0.0/16 # UniFi Endpoint VPN clients (seen as 192.168.12.x)
+    - 100.64.0.0/10 # Tailscale
+    - 35.253.153.200/32 # prod GKE NAT egress (Kargo, read-only token)
 
 argo-cd:
   # Global settings
