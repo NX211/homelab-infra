@@ -112,7 +112,7 @@ if $DATABASE; then
   DB_BLOCK="  database:
     enabled: true
     superuser:
-      create: false # shares the postgres-superuser-staging secret
+      create: false # shares postgres-superuser-staging (staging-shared/)
     userKey: \"\"     # fill: staging BWS UUID for DB_USER
     passwordKey: \"\" # fill: staging BWS UUID for DB_PASSWORD
     nameKey: \"\"     # fill: staging BWS UUID for DB_NAME
