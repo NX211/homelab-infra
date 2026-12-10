@@ -7,7 +7,7 @@
 #   server's own cert. That cert must carry `staging-k8s.coreyalan.com` in its
 #   SANs (k3s `tls-san` in /etc/rancher/k3s/config.yaml on blacktalon).
 # - The API is cluster-admin-reachable, so the TCP router is locked to prod
-#   GKE's Cloud NAT egress IP (35.254.175.13) via the ipAllowList middleware.
+#   GKE's Cloud NAT egress IPs via the ipAllowList middleware.
 #
 # NOTE: if the homelab edge/proxy (yellowtalon) does not preserve the client
 # source IP to Traefik, the allowlist will see the edge IP instead of GKE's and
@@ -22,7 +22,8 @@ metadata:
 spec:
   ipAllowList:
     sourceRange:
-      - 35.254.175.13/32 # prod GKE Cloud NAT egress (platform-infra-prod)
+      - 35.254.175.13/32 # prod GKE Cloud NAT auto IP; remove once NAT uses the reserved one
+      - 35.253.153.200/32 # prod GKE reserved NAT egress (prod-nat-egress)
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRouteTCP
