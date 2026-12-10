@@ -81,6 +81,7 @@ spec:
           operator: In
           values:
             - none-no-namespace-in-audit
+            - atlantis  # graduate-by: 2027-01-08
   # Only first-party images are verified; anything not matching (third-party
   # base/sidecar images) is filtered out of images.* before CEL runs.
   matchImageReferences:
