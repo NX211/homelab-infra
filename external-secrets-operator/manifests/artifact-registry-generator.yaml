@@ -74,6 +74,10 @@ spec:
         - blue-skysolutions-com-staging
         - reggiesbbq-staging
         - showcase-staging
+        - capturly-web-staging
+        - jlshaw-link-staging
+        - coreyalan-com-staging
+        - dispatchr-social-staging
         - provisioning
   provider:
     kubernetes:
