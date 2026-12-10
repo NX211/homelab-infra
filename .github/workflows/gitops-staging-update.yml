@@ -21,6 +21,10 @@ jobs:
         with:
           app-id: ${{ secrets.GITOPS_APP_ID }}
           private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          repositories: homelab-infra
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read # gh pr checks
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -274,6 +278,8 @@ jobs:
           app-id: ${{ secrets.GITOPS_APP_ID }}
           private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
           owner: Corey-Alan-Consulting
+          repositories: platform-infra
+          permission-contents: write # repository_dispatch
 
       - name: Promote directly when the release PR lost the digest race
         if: steps.update.outputs.promote == 'true' && !steps.create-pr.outputs.pull-request-number
