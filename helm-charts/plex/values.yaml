@@ -14,13 +14,13 @@ service:
 ingress:
   enabled: true
   host: authoritah.tv
+  clusterIssuer: letsencrypt-prod
 
 # TLS passthrough for the server's plex.direct hostnames (see ingressroute.yaml).
 # The hash is the server certificate's, as in the connection URIs plex.tv
 # publishes; it is public (it's in DNS). Empty disables the route.
 plexDirect:
   certHash: 51db79ed310b4cf090d2b5c834ab338e
-  clusterIssuer: letsencrypt-prod
 
 # Node selection
 nodeSelector:
