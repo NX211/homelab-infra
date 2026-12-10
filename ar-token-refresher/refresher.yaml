@@ -3,8 +3,9 @@
 # Exchanges the pod's projected k3s ServiceAccount token (audience = the GCP WIF
 # provider) for a short-lived AR access token by impersonating the keyless
 # homelab-ar-puller SA, then writes it into the gcr-pull-secret-* docker
-# secrets in the `staging` and `capturly-live` namespaces. Runs every 30 min; the AR token is valid
-# ~60 min, so there is always a fresh one. No SA key anywhere.
+# secrets listed in SECRETS in `staging`, and into `capturly-live`. Runs every
+# 30 min; the AR token is valid ~60 min, so there is always a fresh one. No SA
+# key anywhere.
 #
 # GCP side: platform-infra/terraform/environments/prod/homelab-wif.tf
 apiVersion: v1
@@ -21,7 +22,7 @@ data:
     PULLER_SA="homelab-ar-puller@platform-infra-prod.iam.gserviceaccount.com"
     REGISTRY="us-central1-docker.pkg.dev"
     NS="staging"
-    SECRETS="gcr-pull-secret-dispatchr"
+    SECRETS="" # empty on purpose: scripts/gen-staging-app.sh appends new apps here
     TOKEN_FILE="/var/run/secrets/gcp-sts/token"
 
     b64() { base64 | tr -d '\n'; }

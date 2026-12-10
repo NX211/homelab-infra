@@ -28,7 +28,9 @@ spec:
     path: staging-apps/dispatchr-social
   destination:
     server: https://kubernetes.default.svc
-    namespace: staging
+    # Own namespace, as on prod (X4 app parity). Moved before the chart changes,
+    # so the namespace-wide policies of nextjs-app never meet the shared one.
+    namespace: dispatchr-social-staging
   # The allowlist-reconciler owns this Middleware's sourceRange (base ∪ reviewer
   # IPs). Tell Argo to ignore that field so selfHeal won't revert runtime writes;
   # base ranges still live in git via the chart values.
@@ -36,7 +38,7 @@ spec:
     - group: traefik.io
       kind: Middleware
       name: dispatchr-social-staging-ipallowlist
-      namespace: staging
+      namespace: dispatchr-social-staging
       jsonPointers:
         - /spec/ipAllowList/sourceRange
   syncPolicy:
@@ -45,6 +47,20 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    # Pod Security `restricted` on warn/audit, matching prod; enforce stays
+    # `baseline` until the nextjs-app move, because staging-app's worker pod sets
+    # no seccompProfile. plane and environment as on `staging` (Kyverno's
+    # business-plane policies key on plane).
+    managedNamespaceMetadata:
+      labels:
+        environment: staging
+        plane: business
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/enforce-version: v1.34
+        pod-security.kubernetes.io/warn: restricted
+        pod-security.kubernetes.io/warn-version: v1.34
+        pod-security.kubernetes.io/audit: restricted
+        pod-security.kubernetes.io/audit-version: v1.34
     retry:
       limit: 5
       backoff:
