@@ -17,7 +17,7 @@ nextjs-app:
     reloader.stakater.com/auto: "true"
   image:
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web
-    digest: "sha256:b8fe042813955f11a0ed2ecf6faa4fd7fa4ca9695dafbab04b3a482924e61369" # written by gitops-staging-update.yml
+    digest: "sha256:38377b705ab83f883d1bf27d8f758e60bed4c21717e8d0e3d7976bd4d66a1f31" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -59,7 +59,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web-migrate
-    digest: "sha256:88942583d0e67b05c7a85f6d7a82e114921cda2cdbabc3ee6af046df8c4bce21" # written by gitops-staging-update.yml
+    digest: "sha256:1e298ece3b738f124f40c35fe174bb3e73338afaf04c5a3e8330182fded842b5" # written by gitops-staging-update.yml
   networkPolicy:
     ingressControllerNamespace: default
     # External HTTPS: Google APIs (Pub/Sub, STS), OAuth providers, third-party APIs.
