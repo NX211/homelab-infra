@@ -38,7 +38,7 @@ database:
   userKey: ""
   passwordKey: ""
   nameKey: ""
-  # Only ONE app should set this to true (creates the shared postgres-superuser-staging secret)
+  # Leave false: staging-shared/ owns the shared postgres-superuser-staging secret
   superuser:
     create: false
   # App-specific database secret name (defaults to "<appName>-database")

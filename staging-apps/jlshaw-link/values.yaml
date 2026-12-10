@@ -15,14 +15,11 @@ staging-app:
     projectID: "2339785b-1aff-45ca-bd1e-b42200fc7070"
     organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
     credentialsSecret: bitwarden-staging-jlshaw-credentials
-  # Database provisioning
+  # The database and role already exist. Off removes the db-init hook and its
+  # credentials ExternalSecret, so no Postgres superuser credential lands in
+  # this namespace; migrate and the app read DATABASE_URL from the app Secret.
   database:
-    enabled: true
-    superuser:
-      create: false # templates/postgres-superuser-staging.yaml owns the shared secret
-    userKey: 5a530cc9-c13a-4f00-8551-b423015eb89f # jlshaw db username
-    passwordKey: 2327039d-c642-4f08-969a-b423015f0f23 # jlshaw db password
-    nameKey: 6dc3af9c-d88e-42b6-85b6-b423015f56ee # jlshaw db name
+    enabled: false
   # Migration image (built by CI alongside the app image)
   migration:
     enabled: true
@@ -32,12 +29,9 @@ staging-app:
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web
     pullPolicy: IfNotPresent
     digest: "sha256:86d407a2b24dcccd93db86b04063c20fccc21a5a29e2eafd85de8c031612a7aa" # Updated by CI/CD
+  # ESO keeps this pull secret current (templates/image-pull.yaml).
   imagePullSecrets:
     - name: gcr-pull-secret-jlshaw
-  # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
-  gcrPullSecret:
-    bitwardenKey: "" # keyless via WIF (ar-token-refresher); ESO no longer manages this pull secret
-    secretName: gcr-pull-secret-jlshaw
   service:
     type: ClusterIP
     port: 3000

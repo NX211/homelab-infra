@@ -19,7 +19,7 @@ staging-app:
   database:
     enabled: true
     superuser:
-      create: false # jlshaw owns the shared postgres-superuser-staging secret
+      create: false # staging-shared/ owns the shared postgres-superuser-staging secret
     userKey: 9d9fc2c3-5028-43ee-898a-b4230160c8dd # DISPATCHR_STAGING_DB_USER
     passwordKey: 55d4ef11-9439-436e-9335-b42301613350 # DISPATCHR_STAGING_DB_PASSWORD
     nameKey: aa6e43f9-115a-402e-b527-b423016103b2 # DISPATCHR_STAGING_DB_NAME

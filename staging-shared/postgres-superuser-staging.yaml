@@ -1,16 +1,14 @@
 ---
-# Shared staging Postgres superuser password, used by every staging app's
-# db-init Job. Rendered here rather than by the vendored staging-app 0.8.2
-# (superuser.create: false) so it reads Bitwarden by ID without pulling the
-# chart forward.
+# Shared Postgres superuser for the db-init hook of staging-app chart apps in
+# `staging`: coreyalan-com and dispatchr-social until they move, and whatever
+# scripts/gen-staging-app.sh --database emits. Remove this app once no
+# staging-app app can set database.enabled.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: postgres-superuser-staging
-  annotations:
-    argocd.argoproj.io/sync-wave: "-4"
 spec:
-  refreshInterval: 1h
+  refreshInterval: 24h
   secretStoreRef:
     name: bitwarden-secrets-manager
     kind: ClusterSecretStore

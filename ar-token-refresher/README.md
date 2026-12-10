@@ -13,7 +13,7 @@ material on the cluster or in Bitwarden.
    the keyless `homelab-ar-puller@platform-infra-prod` SA (AR reader on all five
    projects) for a ~60-min Artifact Registry access token.
 3. It writes that token into the `gcr-pull-secret-*` dockerconfigjson
-   secrets in `staging` (four) and `capturly-live` (one). One token covers every `us-central1-docker.pkg.dev`
+   secrets in `staging` (refresher.yaml `SECRETS`) and `capturly-live` (one). One token covers every `us-central1-docker.pkg.dev`
    repo. Runs every 30 min.
 
 GCP side (pool, provider, puller SA, bindings):
