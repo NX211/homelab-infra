@@ -145,7 +145,7 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 5432
-      # Redis Sentinel and the master it hands out, as on prod.
+      # redis-apps, as on prod.
       - to:
           - namespaceSelector:
               matchLabels:
@@ -153,8 +153,6 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 6379
-          - protocol: TCP
-            port: 26379
   serviceAccount:
     create: true
     name: gatherbee-app
@@ -172,14 +170,6 @@ nextjs-app:
       value: https://staging.gatherbee.org
     - name: DATABASE_CONNECTION_LIMIT
       value: "3"
-    - name: REDIS_SENTINEL_HOST
-      value: redis-ng-sentinel.redis.svc.cluster.local
-    - name: REDIS_SENTINEL_PORT
-      value: "26379"
-    - name: REDIS_SENTINEL_MASTER
-      value: mymaster
-    # Standalone redis-apps (N7, prod parity). Releases that read REDIS_HOST
-    # use it and ignore REDIS_SENTINEL_*, which go once every release has it.
     - name: REDIS_HOST
       value: redis-apps.redis.svc.cluster.local
     - name: REDIS_PORT
@@ -331,8 +321,7 @@ externalSecrets:
       key: 8611cebf-9869-4067-bba5-b4d10149fff2
     - name: SIGNWELL_TEST_MODE
       key: 017dd51b-241e-44af-8bbf-b4d1014a0025
-    # Redis Sentinel auth: a copy of STAGING_REDIS_NG_PASSWORD (Workbench),
-    # the password redis-ng itself uses. Keep the two equal.
+    # Same value as redis-credentials (helm-charts/redis externalsecret).
     - name: REDIS_PASSWORD
       key: 4cf87f36-96c3-47b6-89e6-b4f1010ca711
     # Scopes support-tickets:read/write; staging coreyalan accepts it only once

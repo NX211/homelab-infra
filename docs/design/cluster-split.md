@@ -286,7 +286,7 @@ names at.
 | cert-manager | existing | new install | Both HTTP-01; each cluster's ingress must be reachable for its own domains. |
 | Traefik | `yellowtalon` hostPorts | new ingress on Talos | Second address in CoreDNS (§3.1). |
 | PostgreSQL | existing CNPG | new CNPG | Staging databases move off the shared `postgres-rw`. This is the co-tenancy the split exists to end. |
-| Redis | existing `redis-ng-sentinel` | new instance | The staging apps point at `redis-ng-sentinel.redis.svc.cluster.local` today — the same co-tenancy as PostgreSQL, and the name stops resolving the moment they move. Rebuilt with the same operator and Sentinel topology for prod parity, since the staging apps mirror prod's Redis config. |
+| Redis | existing `redis-apps` | new instance | The staging apps point at `redis-apps.redis.svc.cluster.local` today — the same co-tenancy as PostgreSQL, and the name stops resolving the moment they move. Rebuilt as the same standalone AOF instance for prod parity. |
 | SeaweedFS | `s3.authoritah.com` | new instance | Business instance backs staging app storage *and* the evidence store (§5). |
 | Monitoring | existing stack | own stack | Business metrics/logs never land in the personal stack. |
 | Authelia | existing, personal SSO | **not deployed** | Business surfaces use oauth2-proxy + Google OIDC per [ADR-0018](../../../framework/decisions/0018-control-plane-target-stack.md). Sharing Authelia would violate the rule. |
@@ -386,7 +386,7 @@ business-infra/
 ├── capturly-live/              # coturn, signaling, web — follows the staging estate
 ├── port-k8s-exporter/  port-ocean-argocd/      # own pair, scoped to this cluster
 ├── cert-manager/  external-secrets-operator/   # own instances, not shared (§3)
-├── redis/                      # own Sentinel instance, not the personal one (§3)
+├── redis/                      # own redis-apps instance, not the personal one (§3)
 ├── docs/
 ├── renovate.json               # copy, per the shared-by-copy rule above
 └── .github/workflows/
@@ -398,7 +398,7 @@ allowlist-reconciler) follows the build platform. `cert-manager/` and
 business cluster its own install of each, so both repos carry a copy.
 
 **Three assignments settled after the table was written.** `redis/` joins that
-copy-in-both list for the same reason cert-manager does — the staging apps expect a Sentinel
+copy-in-both list for the same reason cert-manager does — the staging apps expect a `redis-apps`
 endpoint and §3 now gives the business cluster its own. `capturly-live/` moves, resolving the
 §10 question: it is a business workload and follows the staging estate, which takes its
 coturn hostPorts and its DNS entries with it. `port-k8s-exporter/` and `port-ocean-argocd/`

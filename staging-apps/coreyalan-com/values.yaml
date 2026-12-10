@@ -83,15 +83,6 @@ staging-app:
       value: enforce
     - name: CSRF_MODE
       value: enforce
-    # Redis Sentinel (prod parity — same redis-ng-sentinel endpoint as prod)
-    - name: REDIS_SENTINEL_HOST
-      value: redis-ng-sentinel.redis.svc.cluster.local
-    - name: REDIS_SENTINEL_PORT
-      value: "26379"
-    - name: REDIS_SENTINEL_MASTER
-      value: mymaster
-    # Standalone redis-apps (N7, prod parity). Releases that read REDIS_HOST
-    # use it and ignore REDIS_SENTINEL_*, which go once every release has it.
     - name: REDIS_HOST
       value: redis-apps.redis.svc.cluster.local
     - name: REDIS_PORT
@@ -295,9 +286,7 @@ staging-app:
         key: 4ca41ab1-017e-4b05-8398-b435016276cb
       - name: GCP_PROJECT_NUMBER
         key: d526f0af-09ef-483b-af04-b43501627c0b
-      # redis-ng Sentinel auth — same value as STAGING_REDIS_NG_PASSWORD. The app
-      # (src/lib/redis.ts) reuses this as ioredis `sentinelPassword`, so no
-      # separate REDIS_SENTINEL_PASSWORD var is needed.
+      # Same value as redis-credentials (helm-charts/redis externalsecret).
       - name: REDIS_PASSWORD
         key: 34d8f4d0-65aa-4346-b821-b46f01019417
       # SeaweedFS S3 credentials (identity: coreyalan; scoped to coreyalan-{store,showcase}-assets)

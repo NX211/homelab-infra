@@ -6,7 +6,7 @@ metadata:
   namespace: argocd
   annotations:
     # CR-consuming app: sync after the redis-operator app (wave "-2") installs the
-    # Redis/RedisReplication/RedisSentinel CRDs. Mirrors prod.
+    # Redis CRD. Mirrors prod.
     argocd.argoproj.io/sync-wave: "-1"
   finalizers:
     - resources-finalizer.argocd.argoproj.io

@@ -150,7 +150,7 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 5432
-      # Redis Sentinel and the master it hands out, as on prod.
+      # redis-apps, as on prod.
       - to:
           - namespaceSelector:
               matchLabels:
@@ -158,8 +158,6 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 6379
-          - protocol: TCP
-            port: 26379
       # Uploads: SeaweedFS S3 gateway.
       - to:
           - namespaceSelector:
@@ -219,14 +217,6 @@ nextjs-app:
     # should not rest on the code default.
     - name: CSRF_PROTECTION
       value: enforce
-    - name: REDIS_SENTINEL_HOST
-      value: redis-ng-sentinel.redis.svc.cluster.local
-    - name: REDIS_SENTINEL_PORT
-      value: "26379"
-    - name: REDIS_SENTINEL_MASTER
-      value: mymaster
-    # Standalone redis-apps (N7, prod parity). Releases that read REDIS_HOST
-    # use it and ignore REDIS_SENTINEL_*, which go once every release has it.
     - name: REDIS_HOST
       value: redis-apps.redis.svc.cluster.local
     - name: REDIS_PORT
@@ -376,8 +366,7 @@ externalSecrets:
     # staging-only (created 2026-10-28).
     - name: ADMIN_API_KEY
       key: de2838d7-61af-4008-92bc-b4f1012c27a2
-    # Redis Sentinel auth: a copy of STAGING_REDIS_NG_PASSWORD (Workbench), the
-    # password redis-ng itself uses. Keep the two equal.
+    # Same value as redis-credentials (helm-charts/redis externalsecret).
     - name: REDIS_PASSWORD
       key: 0363c4fe-ebc4-4902-9e48-b4f101251729
     # Counter terminal (docs/pos-api.md in the app). One Ed25519 pair signs

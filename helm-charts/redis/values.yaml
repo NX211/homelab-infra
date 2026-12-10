@@ -1,22 +1,14 @@
 # Staging Redis — operator-managed (OT-CONTAINER-KIT), mirroring prod
 # (platform-infra/helm-charts/redis). Two instances, one operator:
 #
-#   redis-ng      — in-memory `allkeys-lru` cache + Sentinel, the same personality
-#                   as prod. Exercised by the apps that also run in prod
-#                   (capturly-web, coreyalan-com, dispatchr-social) so their
-#                   Sentinel client path matches prod. templates/operator-redis-*.
+#   redis-apps    — standalone with AOF, the prod-parity apps' Redis.
+#                   templates/redis-apps.yaml.
 #
 #   redis-shared  — persistent, `noeviction` standalone store for homelab-only
 #                   apps (authelia sessions, gitea sessions/cache). Replaces the
 #                   old hand-rolled StatefulSet. NOT a prod parity target — these
 #                   apps don't exist in prod and must not have keys evicted.
 #                   templates/operator-redis-shared.yaml.
-
-# redis-ng: prod-parity Sentinel cache for the shared apps.
-operatorRedis:
-  enabled: true
-  # Mirrors prod (platform-infra .../operator-redis-config: maxmemory 384mb).
-  maxmemory: "384mb"
 
 # redis-shared: persistent store for the homelab infra apps. No prod equivalent.
 # Consumers: authelia sessions (db 1), gitea sessions+cache (db 0), tracearr
@@ -34,8 +26,7 @@ redisShared:
     kubernetes.io/hostname: greytalon
 
 # redis-apps: standalone Redis with AOF — the prod-parity apps' Redis
-# (REDIS_HOST=redis-apps.redis.svc.cluster.local), mirroring prod. redis-ng
-# above is retired once every app release reads REDIS_HOST.
+# (REDIS_HOST=redis-apps.redis.svc.cluster.local), mirroring prod.
 redisApps:
   enabled: true
   maxmemory: "384mb"
