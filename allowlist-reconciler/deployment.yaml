@@ -39,7 +39,7 @@ spec:
         - name: reconciler
           # Built from apps/allowlist-reconciler and pinned by digest (the tag
           # is kept for readability). Rebuild + repush + re-pin to update.
-          image: ghcr.io/nx211/allowlist-reconciler:0.4.0@sha256:10a395523a207920463c05917ec33a5d7c5ebeb8de7de9d10536c9d2d9cb58f7
+          image: ghcr.io/nx211/allowlist-reconciler:0.4.0@sha256:6be8deb0b33d812cbee2a740e0db9cbb5331de14c9036ec9c3464fe17ad6ba3b
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
