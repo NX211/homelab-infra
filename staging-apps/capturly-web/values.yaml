@@ -15,14 +15,11 @@ staging-app:
     projectID: "e4e50481-5885-41f4-b138-b435015fa5b3"
     organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
     credentialsSecret: bitwarden-staging-capturly-web-credentials
-  # Database provisioning
+  # The database and role already exist. Off removes the db-init hook and its
+  # credentials ExternalSecret, so no Postgres superuser credential lands in
+  # this namespace; migrate and the app read DATABASE_URL from the app Secret.
   database:
-    enabled: true
-    superuser:
-      create: false # jlshaw owns the shared postgres-superuser-staging secret
-    userKey: 90d030c0-ebc6-482c-8695-b436011e5bbc # Populated by scripts/populate-capturly-web-staging-secrets.sh
-    passwordKey: eaa72afe-14ce-4216-800d-b436011e5e4f # Populated by scripts/populate-capturly-web-staging-secrets.sh
-    nameKey: b4ed1940-2f15-4585-8d2d-b436011e60fe # Populated by scripts/populate-capturly-web-staging-secrets.sh
+    enabled: false
   # Monorepo standalone build: Next's output is /app/apps/web/.next, so the
   # writable cache volume has to mount there. At the chart default it mounted
   # beside the real directory, leaving the one Next actually writes to on the
@@ -40,12 +37,9 @@ staging-app:
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web
     pullPolicy: IfNotPresent
     digest: "sha256:be24fd121a2cc42c05a80ddfd0531dedfe0538da877fa002d741f87c92e4067e" # Updated by CI/CD
+  # ESO keeps this pull secret current (templates/image-pull.yaml).
   imagePullSecrets:
     - name: gcr-pull-secret-capturly-web
-  # GCP Artifact Registry pull secret (synced from Bitwarden via ESO)
-  gcrPullSecret:
-    bitwardenKey: "" # keyless via WIF (ar-token-refresher); ESO no longer manages this pull secret
-    secretName: gcr-pull-secret-capturly-web
   service:
     type: ClusterIP
     port: 3000
