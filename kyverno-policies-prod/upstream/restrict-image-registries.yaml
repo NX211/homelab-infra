@@ -1,0 +1,85 @@
+---
+# Restrict first-party workloads to trusted image registries.
+#
+# Pairs with verify-image-signature: signing proves WHO built an image; this
+# proves it came from a registry we trust at all. Together, nothing runs in a
+# first-party namespace unless it's our signed Artifact Registry image or one of
+# a short, explicit allowlist of trusted third-party utilities (Cloud SQL proxy,
+# curl, nginx-unprivileged) — derived from a full image inventory of the 7
+# namespaces (running pods + deploy/sts/cronjob/job specs), 2026-06-26.
+# cert-manager's ACME HTTP-01 solver pods run in the target namespace, so its
+# acmesolver image is allowlisted too (pinned to the exact quay.io repo).
+#
+# Rollout: Audit first. Confirm no real pods are flagged (the allowlist below
+# covers every image currently in use), then flip validationFailureAction to
+# Enforce. New trusted third-party images must be added here before they can run.
+#
+# Note: Kyverno prepends the default registry (docker.io) to bare images via
+# enableDefaultRegistryMutation, so Docker Hub repos are listed both bare and
+# docker.io-prefixed to stay robust if that mutation ever changes.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict Image Registries
+    policies.kyverno.io/category: Software Supply Chain Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      First-party namespaces may only run images from the org's Artifact Registry
+      or an explicit allowlist of trusted third-party utilities.
+spec:
+  validationFailureAction: Enforce  # Enforced 2026-06-26 — 0 real pods flagged; deny validated live
+  background: true
+  rules:
+    - name: validate-registries
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchExpressions:
+                  # First-party app namespaces (same cohort as image signing).
+                  # Add a new namespace here when it is onboarded.
+                  - key: kubernetes.io/metadata.name
+                    operator: In
+                    values:
+                      - coreyalan-com
+                      - jlshaw-link
+                      - capturly-web
+                      - blue-skysolutions
+                      - dispatchr-social
+                      - reggiesbbq
+                      - gitops-trigger
+                      - turbo-cache
+                      - gatherbee
+                      - showcase
+      validate:
+        message: >-
+          Image registry not allowed. First-party namespaces may only run images
+          from the org Artifact Registry (us-central1-docker.pkg.dev) or the
+          trusted third-party allowlist (cloud-sql-proxy, curl, nginx-unprivileged,
+          cert-manager acmesolver).
+        pattern:
+          spec:
+            containers:
+              - image: &allowedRegistries >-
+                  us-central1-docker.pkg.dev/corey-alan-prod/* |
+                  us-central1-docker.pkg.dev/jl-shaw-486618/* |
+                  us-central1-docker.pkg.dev/capturly-app/* |
+                  us-central1-docker.pkg.dev/blue-skysolutions/* |
+                  us-central1-docker.pkg.dev/dispatchr-social/* |
+                  us-central1-docker.pkg.dev/reggiesbbq/* |
+                  us-central1-docker.pkg.dev/platform-infra-prod/* |
+                  us-central1-docker.pkg.dev/coreyalan-gatherbee/* |
+                  us-central1-docker.pkg.dev/coreyalan-showcase/* |
+                  gcr.io/cloud-sql-connectors/* |
+                  curlimages/* | docker.io/curlimages/* |
+                  nginxinc/* | docker.io/nginxinc/* |
+                  quay.io/jetstack/cert-manager-acmesolver:*
+            =(initContainers):
+              - image: *allowedRegistries
+            =(ephemeralContainers):
+              - image: *allowedRegistries

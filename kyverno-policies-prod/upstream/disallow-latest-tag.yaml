@@ -1,0 +1,61 @@
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/title: Disallow Latest Tag
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      The ':latest' tag is mutable and can lead to unexpected errors if the
+      image changes. A best practice is to use an immutable tag that maps to
+      a specific version or SHA256 digest. This policy validates that the image
+      specifies a tag or digest and that it is not 'latest'.
+spec:
+  validationFailureAction: Enforce  # Enforced 2026-06-26 — background scan showed 0 violations cluster-wide
+  background: true
+  rules:
+    - name: require-image-tag
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: NotIn
+                    values:
+                      - kube-system
+                      - kube-public
+                      - kube-node-lease
+      validate:
+        message: "An image tag or digest is required and 'latest' is not allowed."
+        pattern:
+          spec:
+            containers:
+              - name: "*"
+                image: "!*:latest"
+    - name: require-image-tag-init
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: NotIn
+                    values:
+                      - kube-system
+                      - kube-public
+                      - kube-node-lease
+      validate:
+        message: "An image tag or digest is required for init containers and 'latest' is not allowed."
+        pattern:
+          spec:
+            =(initContainers):
+              - name: "*"
+                image: "!*:latest"

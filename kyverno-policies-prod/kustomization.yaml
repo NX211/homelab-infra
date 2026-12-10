@@ -1,0 +1,73 @@
+---
+# Prod's Kyverno policies, evaluated on the staging app namespaces (X4 parity).
+#
+# upstream/ holds byte-identical copies of Corey-Alan-Consulting/platform-infra
+# kyverno/policies (minus *-test.yaml and the enforce cohort). Never edit them:
+# .github/workflows/kyverno-prod-parity.yml opens a daily re-vendor PR and fails
+# PRs whose copy differs from prod main.
+# Staging differences live here, as patches:
+#   - scope: every rule matches Pods in `staging` and `*-staging` only, so a
+#     namespace created by a future app move is covered with no change here.
+#     By name, because security-scans also carries environment=staging;
+#   - mode: Audit, in its own patch so scope survives a graduation. To give a
+#     policy prod's mode once its staging PolicyReports are clean, narrow that
+#     patch's target and relax the Audit assertion in the check script.
+# Prod's Deny cohort for image signatures (verify-image-signature-enforce) is not
+# vendored; staging runs the Audit cohort only. It is failurePolicy Ignore with
+# background off, so a verifier error admits the pod with no result: no
+# verify-image-signature rows means unknown, not clean. scripts/check-kyverno-prod-parity.sh
+# asserts the rendered scope and mode.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - upstream/disallow-host-namespaces.yaml
+  - upstream/disallow-latest-tag.yaml
+  - upstream/disallow-privileged-containers.yaml
+  - upstream/require-labels.yaml
+  - upstream/require-resource-limits.yaml
+  - upstream/restrict-image-registries.yaml
+  - upstream/verify-image-signature-ivpol.yaml
+
+patches:
+  - target:
+      group: kyverno.io
+      kind: ClusterPolicy
+    patch: |-
+      - op: replace
+        path: /spec/validationFailureAction
+        value: Audit
+  - target:
+      group: kyverno.io
+      kind: ClusterPolicy
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/match
+        value:
+          any:
+            - resources:
+                kinds: [Pod]
+                namespaces: [staging, "*-staging"]
+  - target:
+      kind: ClusterPolicy
+      name: disallow-latest-tag
+    patch: |-
+      - op: replace
+        path: /spec/rules/1/match
+        value:
+          any:
+            - resources:
+                kinds: [Pod]
+                namespaces: [staging, "*-staging"]
+  # A namespaceSelector cannot match a name pattern, so the IVPol scopes by CEL.
+  - target:
+      kind: ImageValidatingPolicy
+      name: verify-image-signature
+    patch: |-
+      - op: remove
+        path: /spec/matchConstraints/namespaceSelector
+      - op: add
+        path: /spec/matchConditions
+        value:
+          - name: staging-app-namespaces
+            expression: request.namespace == 'staging' || request.namespace.endsWith('-staging')
