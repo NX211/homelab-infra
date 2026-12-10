@@ -15,22 +15,19 @@ nextjs-app:
   # changes, as on prod.
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
-
   image:
     repository: us-central1-docker.pkg.dev/corey-alan-prod/coreyalan/coreyalan-web
-    digest: "sha256:7d422b26b8018631fecab4f9b00bbbbf55cb517557ab696481299465bdc9e6ef" # written by gitops-staging-update.yml
+    digest: "sha256:6ae15246585bf0a778c8c1195c0894a23400e5211a4a9cbf5f65f83cc207c7c6" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
     - name: gcr-pull-secret-coreyalan
-
   # In-cluster callers (capturly, jlshaw, dispatchr) reach this host through
   # split-horizon DNS and Traefik, from 10.42.x, inside the allowlist base.
   ingress:
     host: staging.coreyalan.com
     middlewares:
       - name: coreyalan-com-staging-ipallowlist
-
   # Surge first: the chart's prod default (maxSurge 0) removes the only
   # replica before its replacement is Ready.
   strategy:
@@ -58,7 +55,6 @@ nextjs-app:
     limitsCpu: "4"
     limitsMemory: 6Gi
     pods: "15"
-
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   # The database exists; no db-init and no superuser credential here.
   cloudSQL:
@@ -66,8 +62,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/corey-alan-prod/coreyalan/coreyalan-web-migrate
-    digest: "sha256:65b37b7f13583b6e8a40748b2bf10e3d0f11666514144fc216cfd72e46bf60b3" # written by gitops-staging-update.yml
-
+    digest: "sha256:7033b2c2fd65c919ef29735e8d41c4cb8839c447e9c9ec5df9a0e69a3c49da09" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
@@ -84,7 +79,6 @@ nextjs-app:
       - path: /api/auth/passkey
         tier: moderate
         prefixMatch: true
-
   networkPolicy:
     ingressControllerNamespace: default
     # Stripe, Google, Mailgun, Sentry and the other SaaS APIs.
@@ -184,7 +178,6 @@ nextjs-app:
     initialDelaySeconds: 15
     periodSeconds: 10
     timeoutSeconds: 10
-
 # --- Staging-only objects (templates/) ---
 bitwarden:
   projectID: "14f07d19-a565-4e54-aa9c-b435015f87ce"
