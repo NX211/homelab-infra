@@ -14,20 +14,17 @@ nextjs-app:
   # changes, as on prod.
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
-
   image:
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web
-    digest: "sha256:86d407a2b24dcccd93db86b04063c20fccc21a5a29e2eafd85de8c031612a7aa" # written by gitops-staging-update.yml
+    digest: "sha256:bf50ac1a657e71459ac48d5b2f7738dcd59a89b8006c754a5771d904a37bcb87" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
     - name: gcr-pull-secret-jlshaw
-
   ingress:
     host: staging.jlshawconsulting.com
     middlewares:
       - name: jlshaw-link-staging-ipallowlist
-
   # Surge first: the chart's prod default (maxSurge 0) removes the only
   # replica before its replacement is Ready.
   strategy:
@@ -52,7 +49,6 @@ nextjs-app:
     limitsCpu: "4"
     limitsMemory: 6Gi
     pods: "15"
-
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   # The database exists; no db-init and no superuser credential here.
   cloudSQL:
@@ -60,8 +56,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web-migrate
-    digest: "sha256:fa95f02affa183ae978ea9558864ab21b6793c5fd5b50c2aa9cafccef2aa0348" # written by gitops-staging-update.yml
-
+    digest: "sha256:32b6388e213bb8d4e3c7ea11e06d0f109fae21bb9ee28656510cb7566980a942" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
@@ -76,7 +71,6 @@ nextjs-app:
         tier: strict
       - path: /api/newsletter/subscribe
         tier: moderate
-
   networkPolicy:
     ingressControllerNamespace: default
     # Stripe, Google sign-in, Mailgun, SignWell, coreyalan.com, Sentry.
@@ -201,7 +195,6 @@ nextjs-app:
   readinessProbe:
     httpGet:
       path: /api/health
-
 # --- Staging-only objects (templates/) ---
 bitwarden:
   projectID: "2339785b-1aff-45ca-bd1e-b42200fc7070"
