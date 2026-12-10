@@ -1,76 +1,139 @@
-# Capturly - Staging Values
-# Build once, deploy many: same image as prod, different config
+# capturly.app - Staging Values
+# Same image as prod, rendered by the same chart (nextjs-app, from
+# platform-infra). Differences from prod's helm-charts/capturly-web values are
+# staging facts: in-cluster Postgres instead of Cloud SQL, Bitwarden instead of
+# GCP Secret Manager, object storage in in-cluster SeaweedFS, an Artifact
+# Registry pull secret, Traefik in `default`, the reviewer allowlist, two of
+# prod's crons, and smaller sizes.
 
-staging-app:
-  appName: capturly-web
-  appLabel: Capturly
+nextjs-app:
+  # Every object keeps the capturly-web-staging name (Service, TLS secret; Port
+  # maps reports by this prefix).
   fullnameOverride: capturly-web-staging
-  replicaCount: 1
-  # Reloader watches referenced Secrets + ConfigMaps and rolls this Deployment
-  # when any change. Matches the prod opt-in in platform-infra/helm-charts/capturly-web.
+  # Reloader rolls the Deployment when a referenced Secret or ConfigMap
+  # changes, as on prod.
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
-  # Per-app Bitwarden secret store (least privilege)
-  bitwarden:
-    projectID: "e4e50481-5885-41f4-b138-b435015fa5b3"
-    organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
-    credentialsSecret: bitwarden-staging-capturly-web-credentials
-  # The database and role already exist. Off removes the db-init hook and its
-  # credentials ExternalSecret, so no Postgres superuser credential lands in
-  # this namespace; migrate and the app read DATABASE_URL from the app Secret.
-  database:
-    enabled: false
-  # Monorepo standalone build: Next's output is /app/apps/web/.next, so the
-  # writable cache volume has to mount there. At the chart default it mounted
-  # beside the real directory, leaving the one Next actually writes to on the
-  # read-only root filesystem: every image request re-encoded and logged
-  # "ENOENT: mkdir /app/apps/web/.next/cache/images/...", and the images that
-  # could not be persisted accumulated in heap until V8 OOMed and the single
-  # replica exited 139 — which the staging smoke gate saw as a 503.
-  nextCachePath: /app/apps/web/.next/cache
-  # Migration image (built by CI alongside the app image)
-  migration:
+
+  # Two of prod's crons, same schedules and limits, against the in-cluster
+  # Service; the staging-app chart ran the same two. The rest stay off until
+  # each is checked for staging (some act on the prod-shared GCS transfer
+  # bucket, Stripe overage or Play purchases).
+  crons:
     enabled: true
-    repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web-migrate
-    digest: "sha256:ff03525740bc1495e8dae987820ee31db9f24fe01b93a8b9c89c1df46815f441" # Updated by CI/CD
+    # Keeps the CronJob names from the staging-app chart.
+    namePrefix: capturly-web-staging
+    # The routes export POST only; a GET answers 405.
+    method: POST
+    baseUrl: http://capturly-web-staging:3000
+    secretName: capturly-web-staging-secrets
+    retries: 3
+    maxTime: 60
+    jobs:
+      - {name: license-revocation-prune, schedule: "10 3 * * *", path: /api/cron/license-revocation-prune, activeDeadlineSeconds: 120}
+      - {name: session-expiry, schedule: "*/30 * * * *", path: /api/cron/session-expiry, activeDeadlineSeconds: 120}
+
   image:
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web
-    pullPolicy: IfNotPresent
-    digest: "sha256:be24fd121a2cc42c05a80ddfd0531dedfe0538da877fa002d741f87c92e4067e" # Updated by CI/CD
-  # ESO keeps this pull secret current (templates/image-pull.yaml).
+    digest: "sha256:be24fd121a2cc42c05a80ddfd0531dedfe0538da877fa002d741f87c92e4067e" # written by gitops-staging-update.yml
+  # ESO keeps this secret current (templates/image-pull.yaml); also on the
+  # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
     - name: gcr-pull-secret-capturly-web
-  service:
-    type: ClusterIP
-    port: 3000
+  # Monorepo standalone build: Next writes its image cache under apps/web/.
+  cacheMountPath: /app/apps/web/.next/cache
+
   ingress:
     enabled: true
     host: staging.capturly.app
     clusterIssuer: letsencrypt-prod
-    # Restrict access to on-LAN/in-cluster sources (RFC1918). The external base
-    # CIDR is injected at runtime by the allowlist-reconciler from Bitwarden
-    # (STAGING_BASE_ALLOWLIST_CIDR), so it stays out of this public repo.
-    ipAllowList:
-      enabled: true
-      sourceRange:
-        - 10.0.0.0/8
-        - 172.16.0.0/12
-        - 192.168.0.0/16
-      # Review-access flow: the in-cluster allowlist-reconciler manages this
-      # Middleware's sourceRange (base ∪ reviewer IPs). Renders the discovery
-      # ConfigMap the reconciler polls.
-      # appName MUST equal the StagingSite.infraAppName entered in the admin UI.
-      reconcilerManaged: true
-      appName: capturly-web
+    middlewares:
+      - name: capturly-web-staging-ipallowlist
+
+  # Prod's shape at homelab size.
+  replicaCount: 1
+  # Surge first: the chart's prod default (maxSurge 0) removes the only
+  # replica before its replacement is Ready.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  autoscaling:
+    minReplicas: 1
+    maxReplicas: 2
+  # A 1024 MB V8 heap (NODE_OPTIONS below) plus the non-heap footprint needs
+  # the 1.5Gi limit prod runs; 768Mi OOMed staging twice.
+  resources:
+    requests:
+      memory: 512Mi
+    limits:
+      memory: 1.5Gi
+  # The chart's LimitRange caps a container at 1Gi; prod raises it the same way.
+  limitRange:
+    maxMemory: 2Gi
+  # Peak: 2 replicas + 1 surge at 1.5Gi, plus the migrate Job and two crons.
+  resourceQuota:
+    requestsCpu: "2"
+    requestsMemory: 4Gi
+    limitsCpu: "4"
+    limitsMemory: 6Gi
+    pods: "15"
+
+  # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
+  # The database exists; no db-init and no superuser credential here.
+  cloudSQL:
+    enabled: false
+  migration:
+    enabled: true
+    repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web-migrate
+    digest: "sha256:ff03525740bc1495e8dae987820ee31db9f24fe01b93a8b9c89c1df46815f441" # written by gitops-staging-update.yml
+
+  authRateLimit:
+    enabled: true
+    paths:
+      - path: /api/auth/callback/credentials
+        tier: strict
+      - path: /api/auth/signin
+        tier: strict
+        prefixMatch: true
+
+  networkPolicy:
+    ingressControllerNamespace: default
+    # Stripe, Google and Apple sign-in, Mailgun, Cloudflare TURN, GCS, Sentry.
+    publicEgress: true
+    additionalEgress:
+      # Postgres (CNPG cluster `postgres` in `default`).
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: default
+            podSelector:
+              matchLabels:
+                cnpg.io/cluster: postgres
+        ports:
+          - protocol: TCP
+            port: 5432
+      # Transfers: SeaweedFS S3 gateway.
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: seaweedfs
+        ports:
+          - protocol: TCP
+            port: 8333
+  # redis-apps, as on prod.
+  redis:
+    enabled: true
+  serviceAccount:
+    name: capturly-app
+    annotations:
+      # Before the migrate hook (wave -1), which runs as this ServiceAccount
+      # and pulls with its imagePullSecrets.
+      argocd.argoproj.io/sync-wave: "-5"
   env:
     - name: NODE_ENV
       value: production
-    # Matches prod (platform-infra/helm-charts/capturly-web). Without it V8 falls
-    # back to its default ceiling — ~384 MB — and this app does not fit: staging
-    # OOMed at 376-378 MB twice with "Reached heap limit", exiting 139 and, at one
-    # replica, taking the service down. Keep this and the memory limit below in
-    # step: a heap larger than the container limit trades a V8 OOM for a kernel
-    # OOMKill, which is worse because it lands mid-request with no stack.
+    # 1024 MB V8 heap, as on prod; keep it below the memory limit (768Mi OOMed).
     - name: NODE_OPTIONS
       value: --max-old-space-size=1024
     - name: NEXT_PUBLIC_APP_URL
@@ -111,168 +174,147 @@ staging-app:
   envFrom:
     - secretRef:
         name: capturly-web-staging-secrets
-  # External Secrets (Bitwarden staging project)
-  externalSecrets:
-    enabled: true
-    secretName: capturly-web-staging-secrets
-    refreshInterval: 1h
-    secrets:
-      # Auth & Core
-      - name: DATABASE_URL
-        key: 93b29102-f45d-4e04-806c-b436011e639c
-      - name: NEXTAUTH_SECRET
-        key: 10ccf3be-f8c4-4820-a199-b436011e6628
-      - name: NEXTAUTH_URL
-        key: 5aae568b-8d36-49ab-84f9-b436011e68c1
-      # Google OAuth
-      - name: GOOGLE_CLIENT_ID
-        key: 2d3c2e7a-ca46-4dad-9a38-b436011e6b6d
-      - name: GOOGLE_CLIENT_SECRET
-        key: 9e1d77cf-da1a-4511-96b1-b436011e6e36
-      # Sign in with Apple (Auth.js). AUTH_APPLE_SECRET is a ~6-month ES256 JWT —
-      # rotate with apps/web/scripts/generate-apple-client-secret.mjs (capturly repo).
-      - name: AUTH_APPLE_ID
-        key: 0670e723-74b9-4f30-8587-b48001674110
-      - name: AUTH_APPLE_SECRET
-        key: 0cb95310-0d30-442a-9856-b48001674165
-      # Sign in with Apple signing key: mints client secrets for the web and
-      # iOS clients (native token exchange + revocation on account deletion).
-      - name: AUTH_APPLE_PRIVATE_KEY
-        key: c64d6f83-129e-4019-bfcc-b511015b0d98
-      - name: AUTH_APPLE_KEY_ID
-        key: 010d6f2b-c6fc-463a-909c-b511015a87f6
-      # Abuse-report notifications (App Store guideline 1.2) land here.
-      - name: SUPPORT_EMAIL
-        key: 2cc4c3a0-5d38-4267-be75-b4810019561f
-      # Stripe
-      - name: STRIPE_SECRET_KEY
-        key: 31b126ea-fe87-4bf0-94f6-b436011e70d1
-      - name: STRIPE_WEBHOOK_SECRET
-        key: c8c07d38-fd5a-4c72-b286-b436011e7366
-      - name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-        key: 0e35a9ec-ee5b-4bc1-b885-b436011e75fc
-      # Chatwoot
-      - name: NEXT_PUBLIC_CHATWOOT_ENABLED
-        key: 04b2d246-20fe-4800-8186-b436011e858e
-      - name: NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN
-        key: 3afdf748-fdd0-45d1-ba20-b436011e8835
-      - name: NEXT_PUBLIC_CHATWOOT_BASE_URL
-        key: 66fa5b05-6035-4882-ae31-b436011e8acd
-      # Mailgun transactional email (lib/email/client.ts — code uses Mailgun HTTPS
-      # API directly; no SMTP). Domain must be verified in Mailgun.
-      - name: MAILGUN_API_KEY
-        key: ab038390-a2ea-45b9-b058-b456015c2a4f
-      - name: MAILGUN_DOMAIN
-        key: 7688bad7-a9f1-4cdf-b134-b456015c2ce3
-      # Sandbox From: the code default is noreply@capturly.app, which DMARC
-      # p=reject drops when sent through the sandbox domain.
-      - name: MAILGUN_FROM
-        key: 7837607b-af48-49e9-86cb-b4f00018b1bc
-      # Same value as redis-credentials (helm-charts/redis externalsecret).
-      - name: REDIS_PASSWORD
-        key: e530ef06-e9e5-4727-b980-b436011e9530
-      # Studios — DO shared secret + guest-invite kill-switch
-      - name: STUDIO_DO_INTERNAL_SECRET
-        key: fd98d9bf-a76e-4fdb-b402-b456015c3211
-      - name: STUDIO_GUEST_INVITES_ENABLED
-        key: a792bedc-b944-4c98-a33f-b456015c34b0
-      # Cloudflare Calls TURN — a staging TURN app, separate from prod's
-      # (lib/turnCredentials.ts mints short-lived ICE credentials with these).
-      - name: CLOUDFLARE_TURN_KEY_ID
-        key: 4294afef-2e61-4922-a516-b50000f13d57
-      - name: CLOUDFLARE_TURN_API_TOKEN
-        key: b935aec4-b68b-42c7-a906-b50000f123dc
-      # Scheduled sessions — HMAC secret for calendar-invite join links
-      # (rotating invalidates outstanding links) + AES-256-GCM key for
-      # Google Calendar OAuth tokens at rest (lib/crypto/tokenVault.ts)
-      - name: SCHEDULE_JOIN_KEY_SECRET
-        key: 948b44b3-783b-4988-9e02-b48601755ec6
-      - name: CALENDAR_TOKEN_ENC_KEY
-        key: 75967583-1a02-4c71-96bb-b48601755f05
-      # Desktop license signing (Ed25519, distinct from prod), in the JWK form
-      # apps/web/src/lib/license/keys.ts reads. Same key as the old PEM pair
-      # (LICENSE_PRIVATE_KEY / LICENSE_PUBLIC_KEY, which the code no longer reads),
-      # so licenses already issued on staging still verify.
-      - name: LICENSE_SIGNING_JWK
-        key: f9b26033-9f18-40ba-8313-b4f901805f8d
-      - name: LICENSE_JWKS
-        key: b20cffce-4935-45ae-a613-b4f901805fc7
-      # HMAC secret for campaign links (campaignKeys.ts throws without it).
-      # Never rotate without re-issuing outstanding campaign links.
-      - name: CAMPAIGN_JOIN_KEY_SECRET
-        key: 679b8c35-9918-44e9-b8af-b4f901805ff8
-      # Cron bearer (only consumed if a scheduler hits /api/cron/* in staging)
-      - name: CRON_SECRET
-        key: 7ec4273f-e202-42bc-b8b4-b456015c3c7e
-      # Multi-participant transfer (Phase 5 — UNIFIED_RECORDING_ENGINE_PLAN.md)
-      # JWT keys for transfer/session tokens (distinct from prod keys)
-      - name: SESSION_JWT_PRIVATE_KEY
-        key: 7128f047-86bc-4061-a948-b44100d64247
-      - name: SESSION_JWT_PUBLIC_KEY
-        key: 30eef6c1-08ff-444f-84b8-b44100d64289
-      # GCS transfer bucket (shared with prod; 7-day TTL via lifecycle rule)
-      - name: GCP_TRANSFER_BUCKET
-        key: 1be7adba-f17c-488f-8c0f-b44100d445a9
-      # Service account JSON for the bucket (off-cluster: no Workload Identity).
-      # Generate after `terraform apply` provisions the staging SA:
-      #   gcloud iam service-accounts keys create staging-key.json \
-      #     --iam-account=capturly-transfer-staging@capturly-app.iam.gserviceaccount.com
-      #   bws secret edit 65478699-f036-47f9-9917-b44100d445e1 -- \
-      #     "$(cat staging-key.json)"
-      #   rm staging-key.json
-      - name: GCP_TRANSFER_SA_KEY
-        key: 65478699-f036-47f9-9917-b44100d445e1
-      # SeaweedFS S3 credentials (identity: capturly; scoped to capturly-transfer)
-      - name: S3_ACCESS_KEY_ID
-        key: 003d91b5-183b-4d88-9a58-b44e012681e7
-      - name: S3_SECRET_ACCESS_KEY
-        key: 880cf68a-0179-4b27-a062-b44e01268246
-      # Coreyalan integration — see homelab-infra/staging-apps/COREYALAN_INTEGRATION_TODO.md
-      # Slots provisioned with placeholder values. Mint the real sk_live_* key at
-      # https://staging.coreyalan.com/admin/api-keys and the shared HMAC, then
-      # update both via `bws secret edit <uuid> --value <value>`.
-      - name: COREYALAN_API_KEY
-        key: ef9c00ef-c36d-4fe4-a022-b456015c3f15
-      - name: COREYALAN_WEBHOOK_SECRET
-        key: c3722f2e-77a3-4d5d-ad6e-b456015c41ad
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      # 1.5Gi to match prod: a 1024 MB V8 heap plus the non-heap footprint
-      # (native, buffers, sharp) does not fit in 768Mi.
-      memory: 1.5Gi
-  # Liveness must not touch the DB — probing `/` ran a DB query, so a Postgres
-  # blip killed the pod. /api/health/live is a dependency-free process check.
+  # Liveness is a dependency-free process check; readiness pings DB + Redis.
   livenessProbe:
-    enabled: true
-    path: /api/health/live
-    port: 3000
-    initialDelaySeconds: 30
-    periodSeconds: 10
-    timeoutSeconds: 5
-    failureThreshold: 3
-  # Readiness pings DB + Redis (503 when DB down) — pulls the pod from rotation
-  # during an outage without restarting it.
+    httpGet:
+      path: /api/health/live
   readinessProbe:
-    enabled: true
-    path: /api/health
-    port: 3000
-    initialDelaySeconds: 10
-    periodSeconds: 5
-    timeoutSeconds: 3
-    failureThreshold: 3
-  # Scheduled-job crons — mirror prod. Curl the IN-CLUSTER service (not the
-  # public host like prod) so cron health isn't coupled to ingress/app uptime.
-  # CRON_SECRET is already synced from Bitwarden (externalSecrets above).
-  httpCronJobs:
-    - name: license-revocation-prune
-      schedule: "10 3 * * *"
-      endpoint: http://capturly-web-staging:3000/api/cron/license-revocation-prune
-      image: curlimages/curl:8.23.0
-    - name: session-expiry
-      schedule: "*/30 * * * *"
-      endpoint: http://capturly-web-staging:3000/api/cron/session-expiry
-      image: curlimages/curl:8.23.0
+    httpGet:
+      path: /api/health
+
+# --- Staging-only objects (templates/) ---
+bitwarden:
+  projectID: "e4e50481-5885-41f4-b138-b435015fa5b3" # Staging - Capturly
+  organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
+  credentialsSecret: bitwarden-staging-capturly-web-credentials
+# Reviewer IP allowlist. appName MUST equal the StagingSite.infraAppName in
+# coreyalan.com's admin UI. The external base CIDR is injected at runtime by
+# the allowlist-reconciler, so it stays out of this public repo.
+ipAllowList:
+  enabled: true
+  appName: capturly-web
+  sourceRange:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+externalSecrets:
+  secretName: capturly-web-staging-secrets
+  refreshInterval: 1h
+  secrets:
+    # Auth & Core
+    - name: DATABASE_URL
+      key: 93b29102-f45d-4e04-806c-b436011e639c
+    - name: NEXTAUTH_SECRET
+      key: 10ccf3be-f8c4-4820-a199-b436011e6628
+    - name: NEXTAUTH_URL
+      key: 5aae568b-8d36-49ab-84f9-b436011e68c1
+    # Google OAuth
+    - name: GOOGLE_CLIENT_ID
+      key: 2d3c2e7a-ca46-4dad-9a38-b436011e6b6d
+    - name: GOOGLE_CLIENT_SECRET
+      key: 9e1d77cf-da1a-4511-96b1-b436011e6e36
+    # Sign in with Apple (Auth.js). AUTH_APPLE_SECRET is a ~6-month ES256 JWT —
+    # rotate with apps/web/scripts/generate-apple-client-secret.mjs (capturly repo).
+    - name: AUTH_APPLE_ID
+      key: 0670e723-74b9-4f30-8587-b48001674110
+    - name: AUTH_APPLE_SECRET
+      key: 0cb95310-0d30-442a-9856-b48001674165
+    # Sign in with Apple signing key: mints client secrets for the web and
+    # iOS clients (native token exchange + revocation on account deletion).
+    - name: AUTH_APPLE_PRIVATE_KEY
+      key: c64d6f83-129e-4019-bfcc-b511015b0d98
+    - name: AUTH_APPLE_KEY_ID
+      key: 010d6f2b-c6fc-463a-909c-b511015a87f6
+    # Abuse-report notifications (App Store guideline 1.2) land here.
+    - name: SUPPORT_EMAIL
+      key: 2cc4c3a0-5d38-4267-be75-b4810019561f
+    # Stripe
+    - name: STRIPE_SECRET_KEY
+      key: 31b126ea-fe87-4bf0-94f6-b436011e70d1
+    - name: STRIPE_WEBHOOK_SECRET
+      key: c8c07d38-fd5a-4c72-b286-b436011e7366
+    - name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+      key: 0e35a9ec-ee5b-4bc1-b885-b436011e75fc
+    # Chatwoot
+    - name: NEXT_PUBLIC_CHATWOOT_ENABLED
+      key: 04b2d246-20fe-4800-8186-b436011e858e
+    - name: NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN
+      key: 3afdf748-fdd0-45d1-ba20-b436011e8835
+    - name: NEXT_PUBLIC_CHATWOOT_BASE_URL
+      key: 66fa5b05-6035-4882-ae31-b436011e8acd
+    # Mailgun transactional email (lib/email/client.ts — code uses Mailgun HTTPS
+    # API directly; no SMTP). Domain must be verified in Mailgun.
+    - name: MAILGUN_API_KEY
+      key: ab038390-a2ea-45b9-b058-b456015c2a4f
+    - name: MAILGUN_DOMAIN
+      key: 7688bad7-a9f1-4cdf-b134-b456015c2ce3
+    # Sandbox From: the code default is noreply@capturly.app, which DMARC
+    # p=reject drops when sent through the sandbox domain.
+    - name: MAILGUN_FROM
+      key: 7837607b-af48-49e9-86cb-b4f00018b1bc
+    # Same value as redis-credentials (helm-charts/redis externalsecret).
+    - name: REDIS_PASSWORD
+      key: e530ef06-e9e5-4727-b980-b436011e9530
+    # Studios — DO shared secret + guest-invite kill-switch
+    - name: STUDIO_DO_INTERNAL_SECRET
+      key: fd98d9bf-a76e-4fdb-b402-b456015c3211
+    - name: STUDIO_GUEST_INVITES_ENABLED
+      key: a792bedc-b944-4c98-a33f-b456015c34b0
+    # Cloudflare Calls TURN — a staging TURN app, separate from prod's
+    # (lib/turnCredentials.ts mints short-lived ICE credentials with these).
+    - name: CLOUDFLARE_TURN_KEY_ID
+      key: 4294afef-2e61-4922-a516-b50000f13d57
+    - name: CLOUDFLARE_TURN_API_TOKEN
+      key: b935aec4-b68b-42c7-a906-b50000f123dc
+    # Scheduled sessions — HMAC secret for calendar-invite join links
+    # (rotating invalidates outstanding links) + AES-256-GCM key for
+    # Google Calendar OAuth tokens at rest (lib/crypto/tokenVault.ts)
+    - name: SCHEDULE_JOIN_KEY_SECRET
+      key: 948b44b3-783b-4988-9e02-b48601755ec6
+    - name: CALENDAR_TOKEN_ENC_KEY
+      key: 75967583-1a02-4c71-96bb-b48601755f05
+    # Desktop license signing (Ed25519, distinct from prod), in the JWK form
+    # apps/web/src/lib/license/keys.ts reads. Same key as the old PEM pair
+    # (LICENSE_PRIVATE_KEY / LICENSE_PUBLIC_KEY, which the code no longer reads),
+    # so licenses already issued on staging still verify.
+    - name: LICENSE_SIGNING_JWK
+      key: f9b26033-9f18-40ba-8313-b4f901805f8d
+    - name: LICENSE_JWKS
+      key: b20cffce-4935-45ae-a613-b4f901805fc7
+    # HMAC secret for campaign links (campaignKeys.ts throws without it).
+    # Never rotate without re-issuing outstanding campaign links.
+    - name: CAMPAIGN_JOIN_KEY_SECRET
+      key: 679b8c35-9918-44e9-b8af-b4f901805ff8
+    # Bearer for the crons above.
+    - name: CRON_SECRET
+      key: 7ec4273f-e202-42bc-b8b4-b456015c3c7e
+    # Multi-participant transfer (Phase 5 — UNIFIED_RECORDING_ENGINE_PLAN.md)
+    # JWT keys for transfer/session tokens (distinct from prod keys)
+    - name: SESSION_JWT_PRIVATE_KEY
+      key: 7128f047-86bc-4061-a948-b44100d64247
+    - name: SESSION_JWT_PUBLIC_KEY
+      key: 30eef6c1-08ff-444f-84b8-b44100d64289
+    # GCS transfer bucket (shared with prod; 7-day TTL via lifecycle rule)
+    - name: GCP_TRANSFER_BUCKET
+      key: 1be7adba-f17c-488f-8c0f-b44100d445a9
+    # Service account JSON for the bucket (off-cluster: no Workload Identity).
+    # Generate after `terraform apply` provisions the staging SA:
+    #   gcloud iam service-accounts keys create staging-key.json \
+    #     --iam-account=capturly-transfer-staging@capturly-app.iam.gserviceaccount.com
+    #   bws secret edit 65478699-f036-47f9-9917-b44100d445e1 -- \
+    #     "$(cat staging-key.json)"
+    #   rm staging-key.json
+    - name: GCP_TRANSFER_SA_KEY
+      key: 65478699-f036-47f9-9917-b44100d445e1
+    # SeaweedFS S3 credentials (identity: capturly; scoped to capturly-transfer)
+    - name: S3_ACCESS_KEY_ID
+      key: 003d91b5-183b-4d88-9a58-b44e012681e7
+    - name: S3_SECRET_ACCESS_KEY
+      key: 880cf68a-0179-4b27-a062-b44e01268246
+    # Coreyalan integration. Slots provisioned with placeholder values. Mint the real sk_live_* key at
+    # https://staging.coreyalan.com/admin/api-keys and the shared HMAC, then
+    # update both via `bws secret edit <uuid> --value <value>`.
+    - name: COREYALAN_API_KEY
+      key: ef9c00ef-c36d-4fe4-a022-b456015c3f15
+    - name: COREYALAN_WEBHOOK_SECRET
+      key: c3722f2e-77a3-4d5d-ad6e-b456015c41ad
