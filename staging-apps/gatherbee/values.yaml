@@ -217,7 +217,7 @@ worker:
   serviceAccountName: gatherbee-worker
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-worker
-    digest: "sha256:a2d712827f44f87f9c6184541ce8e68eb5528e48e8d8e1931551eafaf5797352" # written by gitops-staging-update.yml
+    digest: "sha256:a2943052eb48e72cb57e811c0f9b43a9716a7f8be4ef8b82b5836579b9040076" # written by gitops-staging-update.yml
   workloadIdentity:
     audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
     serviceAccount: gatherbee-worker-stg@coreyalan-gatherbee.iam.gserviceaccount.com
