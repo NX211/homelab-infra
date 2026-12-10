@@ -94,12 +94,14 @@ jobs:
             exit 1
           fi
 
-          echo "app_name=${APP_NAME}" >> "$GITHUB_OUTPUT"
-          echo "image_short=${IMAGE_SHORT}" >> "$GITHUB_OUTPUT"
-          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
-          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "migrate_digest=${MIGRATE_DIGEST}" >> "$GITHUB_OUTPUT"
+          {
+            echo "app_name=${APP_NAME}"
+            echo "image_short=${IMAGE_SHORT}"
+            echo "digest=${DIGEST}"
+            echo "image=${IMAGE}"
+            echo "tag=${TAG}"
+            echo "migrate_digest=${MIGRATE_DIGEST}"
+          } >> "$GITHUB_OUTPUT"
 
           echo "App: ${APP_NAME}, Image: ${IMAGE_SHORT}, Digest: ${DIGEST}, Tag: ${TAG}, Migrate: ${MIGRATE_DIGEST}"
 
@@ -110,6 +112,8 @@ jobs:
           app-id: ${{ secrets.GITOPS_APP_ID }}
           private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
           owner: Corey-Alan-Consulting
+          repositories: platform-infra
+          permission-contents: write # repository_dispatch
 
       - name: Mint dispatch correlation ID
         id: dispatch-id

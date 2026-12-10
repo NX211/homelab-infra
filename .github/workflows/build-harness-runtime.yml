@@ -35,6 +35,8 @@ jobs:
         with:
           app-id: ${{ secrets.GITOPS_APP_ID }}
           private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          repositories: homelab-infra
+          permission-contents: write
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -98,12 +100,23 @@ jobs:
       # A new harness image is a configuration change to the agent: run the
       # regression sweep in platform-infra (scaffolder/evals) against it. The
       # sweep reads the pinned case list there; a pass-rate drop fails it.
+      # The pin-back token covers homelab-infra only; the dispatch needs its own.
+      - name: Mint dispatch token
+        id: dispatch-token
+        if: steps.push.outcome == 'success'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ secrets.GITOPS_APP_ID }}
+          private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          owner: Corey-Alan-Consulting
+          repositories: platform-infra
+          permission-contents: write
+
       - name: Trigger the harness eval sweep
         if: steps.push.outcome == 'success'
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
         run: |
           gh api -X POST repos/Corey-Alan-Consulting/platform-infra/dispatches \
             -f event_type=harness-eval \
-            -f 'client_payload[image]='"${IMAGE}@${{ steps.push.outputs.digest }}" \
-            || echo "::warning::could not dispatch the harness eval sweep"
+            -f 'client_payload[image]='"${IMAGE}@${{ steps.push.outputs.digest }}"
