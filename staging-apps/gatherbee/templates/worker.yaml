@@ -62,6 +62,8 @@ spec:
   template:
     metadata:
       labels:
+        # require-labels; not nextjs-app (the web's Service/PDB/netpol select it)
+        app.kubernetes.io/name: {{ $name }}
         app: {{ $name }}
         component: worker
     spec:
