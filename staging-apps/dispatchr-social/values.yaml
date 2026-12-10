@@ -15,7 +15,6 @@ nextjs-app:
   # changes, as on prod.
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
-
   image:
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web
     digest: "sha256:b8fe042813955f11a0ed2ecf6faa4fd7fa4ca9695dafbab04b3a482924e61369" # written by gitops-staging-update.yml
@@ -24,13 +23,11 @@ nextjs-app:
   imagePullSecrets:
     - name: gcr-pull-secret-dispatchr
   cacheMountPath: /app/apps/web/.next/cache
-
   ingress:
     host: staging.dispatchr.social
     sseEnabled: true
     middlewares:
       - name: dispatchr-social-staging-ipallowlist
-
   # Surge first: the chart's prod default (maxSurge 0) removes the only
   # replica before its replacement is Ready.
   strategy:
@@ -55,7 +52,6 @@ nextjs-app:
     limitsCpu: "8"
     limitsMemory: 8Gi
     pods: "20"
-
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   # The database exists; no db-init and no superuser credential here.
   cloudSQL:
@@ -64,7 +60,6 @@ nextjs-app:
     enabled: true
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web-migrate
     digest: "sha256:88942583d0e67b05c7a85f6d7a82e114921cda2cdbabc3ee6af046df8c4bce21" # written by gitops-staging-update.yml
-
   networkPolicy:
     ingressControllerNamespace: default
     # External HTTPS: Google APIs (Pub/Sub, STS), OAuth providers, third-party APIs.
@@ -179,7 +174,6 @@ nextjs-app:
   readinessProbe:
     httpGet:
       path: /api/health
-
 # --- Staging-only objects (templates/) ---
 # The job-queue worker and its crons: templates/worker.yaml.
 worker:
@@ -187,7 +181,7 @@ worker:
   serviceAccountName: dispatchr-worker
   image:
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-worker
-    digest: "sha256:bfaeddddd0b3b34455e38b49eae577420db3511891dcbbef75f7db396a896613" # written by gitops-staging-update.yml
+    digest: "sha256:db9abe9c5044fd95772c04d5b492a4dfda910130de1c8257a198e1525310e071" # written by gitops-staging-update.yml
   # Added to the web's env. A repeated name breaks the strategic-merge apply,
   # so templates/worker.yaml fails the render on one.
   env:
