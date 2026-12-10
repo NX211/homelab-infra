@@ -57,7 +57,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/reggiesbbq/reggiesbbq/reggiesbbq-web
     pullPolicy: IfNotPresent
-    digest: "sha256:483fe8b7d79f6c7fee971f2c3b80a4b7dbf871a5859cca60ebf481df74b8c7ad" # written by gitops-staging-update.yml
+    digest: "sha256:e8138cd736e07a4c9d7e8613066d08f8a1bc14c71e52d14d03d7dcbd5a86b535" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -111,7 +111,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/reggiesbbq/reggiesbbq/reggiesbbq-web-migrate
-    digest: "sha256:9ac6bcdb6402ad9675742a064c3c07e3528c9d864ed7916f4d88a725ea6600ce" # written by gitops-staging-update.yml
+    digest: "sha256:f46d203521c338c508a2141f53694aa2edd58f0f7b01578766489bb8a8e06385" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
