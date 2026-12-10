@@ -1,6 +1,6 @@
 dependencies:
-- name: staging-app
-  repository: file://../../charts/staging-app
-  version: 0.8.2
-digest: sha256:0e098cc52bb7cb90417e46ef098078b38f42c284a88ed0b59772c3b0cb048862
-generated: "2026-09-04T10:50:28.669584-05:00"
+- name: nextjs-app
+  repository: oci://us-central1-docker.pkg.dev/platform-infra-prod/helm-charts
+  version: 1.28.0
+digest: sha256:41c677d8b4d24467137aab42dd97e7982f0d1513b840390a175d5613ae33a01a
+generated: "2026-12-10T09:35:05.265572-06:00"

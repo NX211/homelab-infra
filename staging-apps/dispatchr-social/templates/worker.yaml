@@ -1,0 +1,163 @@
+{{- /*
+The job-queue worker and the command crons. nextjs-app has no worker template,
+so they live here, as prod's live in platform-infra
+helm-charts/dispatchr-social/templates/worker-deployment.yaml and pdb.yaml.
+Staging facts, each different from prod:
+
+  - Pub/Sub is the ISOLATED staging queue, reached keyless through
+    templates/gcp-wif.yaml. No Cloud SQL proxy.
+  - DATABASE_URL is the web's, from envFrom: the staging Bitwarden project has
+    no DML-only worker URL (prod's DATABASE_URL_WORKER).
+  - The crons run cron-runner.ts in the worker image, not prod's curls to
+    /api/cron/*: the staging Bitwarden project has no CRON_SECRET.
+  - The env, envFrom and GCP volumes are the web's (nextjs-app.env, envFrom,
+    extraVolumes).
+  - Three of prod's six cron tasks run here, and process-scheduled is a
+    per-minute CronJob, not prod's ticker.
+
+gitops-staging-update.yml writes worker.image.digest for each dispatchr-worker
+push.
+*/ -}}
+{{- define "dispatchr.jobs.container" -}}
+image: "{{ .Values.worker.image.repository }}@{{ required "worker.image.digest is required" .Values.worker.image.digest }}"
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+env:
+  {{- toYaml (index .Values "nextjs-app" "env") | nindent 2 }}
+  {{- toYaml .Values.worker.env | nindent 2 }}
+envFrom:
+  {{- toYaml (index .Values "nextjs-app" "envFrom") | nindent 2 }}
+resources:
+  {{- toYaml .Values.worker.resources | nindent 2 }}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
+  {{- toYaml (index .Values "nextjs-app" "extraVolumeMounts") | nindent 2 }}
+{{- end }}
+{{- define "dispatchr.jobs.pod" -}}
+serviceAccountName: {{ .Values.worker.serviceAccountName }}
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+volumes:
+  - name: tmp
+    emptyDir: {}
+  {{- toYaml (index .Values "nextjs-app" "extraVolumes") | nindent 2 }}
+{{- end }}
+{{- $name := printf "%s-worker" (index .Values "nextjs-app" "fullnameOverride") }}
+{{- $webEnv := dict }}
+{{- range (index .Values "nextjs-app" "env") }}{{- $_ := set $webEnv .name true }}{{- end }}
+{{- range .Values.worker.env }}
+{{- if hasKey $webEnv .name }}{{- fail (printf "worker.env repeats %s from nextjs-app.env" .name) }}{{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.worker.serviceAccountName }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+imagePullSecrets:
+  {{- toYaml (index .Values "nextjs-app" "imagePullSecrets") | nindent 2 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  annotations:
+    # Roll on a rotated dispatchr-staging-secrets value, like the web.
+    reloader.stakater.com/auto: "true"
+  labels:
+    app: {{ $name }}
+    component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        # Kyverno require-labels. Not nextjs-app's selector labels: the web's
+        # Service, PDB and allow-ingress netpol select those.
+        app.kubernetes.io/name: {{ $name }}
+        app: {{ $name }}
+        component: worker
+    spec:
+      {{- include "dispatchr.jobs.pod" . | nindent 6 }}
+      # The worker drains in-flight jobs on SIGTERM.
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: worker
+          command: ["tsx", "packages/core/src/jobs/worker.ts"]
+          {{- include "dispatchr.jobs.container" . | nindent 10 }}
+          ports:
+            - name: health
+              containerPort: 8080
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+# As prod: caps voluntary disruption at one worker pod. The nextjs-app PDB
+# selects only the web.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+    component: worker
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+{{- range .Values.worker.cronJobs }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  # Keeps the CronJob names from the staging-app chart.
+  name: {{ index $.Values "nextjs-app" "fullnameOverride" }}-{{ .name }}
+spec:
+  schedule: {{ .schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ index $.Values "nextjs-app" "fullnameOverride" }}-cron
+            component: cron
+        spec:
+          {{- include "dispatchr.jobs.pod" $ | nindent 10 }}
+          restartPolicy: Never
+          containers:
+            - name: {{ .name }}
+              command: ["tsx", "packages/core/src/jobs/cron-runner.ts", {{ .task | quote }}]
+              {{- include "dispatchr.jobs.container" $ | nindent 14 }}
+{{- end }}
