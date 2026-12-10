@@ -7,9 +7,9 @@
 # their last 3 failed Jobs (failedJobsHistoryLimit) with no TTL, so one failed
 # run during a deploy kept the alert active, re-notifying every 12h, long after
 # the next run succeeded. In early December, 16 such Jobs paged for five days
-# while every CronJob behind them was succeeding. The staging apps render two
-# different charts (staging-app here, nextjs-app from platform-infra), so the
-# fix belongs on the alert side, not in each chart's retention.
+# while every CronJob behind them was succeeding. CronJobs come from nextjs-app
+# and from staging apps' own templates, so the fix belongs on the alert side,
+# not in each chart's retention.
 #
 # - KubeJobFailed now ignores Jobs owned by a CronJob.
 # - KubeCronJobFailing covers those instead, and asks the question that

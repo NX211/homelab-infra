@@ -47,15 +47,13 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-    # Pod Security `restricted` on warn/audit, matching prod; enforce stays
-    # `baseline` until the nextjs-app move, because staging-app's worker pod sets
-    # no seccompProfile. plane and environment as on `staging` (Kyverno's
-    # business-plane policies key on plane).
+    # Pod Security `restricted`, matching prod. plane and environment as on
+    # `staging` (Kyverno's business-plane policies key on plane).
     managedNamespaceMetadata:
       labels:
         environment: staging
         plane: business
-        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/enforce: restricted
         pod-security.kubernetes.io/enforce-version: v1.34
         pod-security.kubernetes.io/warn: restricted
         pod-security.kubernetes.io/warn-version: v1.34

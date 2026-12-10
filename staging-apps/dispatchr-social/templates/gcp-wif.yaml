@@ -1,0 +1,20 @@
+# Keyless Google access to the ISOLATED staging Pub/Sub (job-queue-staging /
+# worker-sub-staging): the external_account ADC config read through
+# GOOGLE_APPLICATION_CREDENTIALS. Web, worker and crons share it; their own
+# KSAs (dispatchr-web, dispatchr-worker) impersonate
+# dispatchr-social-worker-stg@ through the homelab pool (platform-infra
+# homelab-wif.tf). The subject token is the projected KSA token each pod mounts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ index .Values "nextjs-app" "fullnameOverride" }}-gcp-cred
+data:
+  credential-config.json: |
+    {
+      "type": "external_account",
+      "audience": "{{ .Values.gcpWorkloadIdentity.audience }}",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+      "token_url": "https://sts.googleapis.com/v1/token",
+      "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{{ .Values.gcpWorkloadIdentity.serviceAccount }}:generateAccessToken",
+      "credential_source": { "file": "/var/run/secrets/gcp-sts/token", "format": { "type": "text" } }
+    }
