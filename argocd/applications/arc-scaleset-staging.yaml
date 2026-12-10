@@ -3,6 +3,7 @@
 # that live in-cluster (arc-runners ns). They run the staging smoke suite so
 # it hits staging from an allowlisted in-cluster network instead of a
 # GitHub-hosted runner (which the staging Traefik IP-allowlist 403s).
+# platform-infra's staging-track runs here too, for the staging Argo CD API.
 #
 # `runnerScaleSetName: homelab-staging` IS the `runs-on:` label in the app
 # repos' staging-smoke.yml. githubConfigSecret is created by ESO from the
@@ -30,7 +31,11 @@ spec:
         githubConfigSecret: staging-arc-github-config
         runnerScaleSetName: homelab-staging
         minRunners: 0
-        maxRunners: 2
+        # A staging-track job holds a runner while its smoke run needs another
+        # from this pool, so trackers alone can fill it and starve smoke. A
+        # multi-image release takes 2 trackers + 1 smoke run; 10 covers three
+        # at once. Idle cost is nil (minRunners 0).
+        maxRunners: 10
         # Point the scale set at the controller installed above so its
         # listener RBAC is granted to the right ServiceAccount.
         controllerServiceAccount:
