@@ -1,0 +1,116 @@
+# Keeps kyverno-policies-prod/upstream/ byte-identical to prod's policies
+# (Corey-Alan-Consulting/platform-infra kyverno/policies, main).
+#
+# Daily: re-vendor and open a PR when prod moved. On a PR touching the overlay:
+# fail if the vendored copy differs from prod main, then assert the render is
+# staging-scoped and Audit. Prod's Deny cohort (verify-image-signature-enforce)
+# and the kyverno CLI test files are not vendored.
+name: Kyverno Prod Parity
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - kyverno-policies-prod/**
+      - scripts/check-kyverno-prod-parity.sh
+      - .github/workflows/kyverno-prod-parity.yml
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: Prod policy parity
+    runs-on: ubuntu-latest
+    # Writes use App tokens, so GITHUB_TOKEN stays read-only. Fork PRs get no
+    # secrets; they still get the render check.
+    env:
+      HAS_SECRETS: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The PR merge commit and its base, for the fork-PR copy check.
+          fetch-depth: 2
+
+      # platform-infra is private and under another owner; installation tokens
+      # cannot span orgs, so mint one scoped to it.
+      - name: Generate GitHub App token (platform-infra)
+        id: prod-token
+        if: env.HAS_SECRETS == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ secrets.GITOPS_APP_ID }}
+          private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          owner: Corey-Alan-Consulting
+          repositories: platform-infra
+          permission-contents: read
+
+      - name: Vendor prod policies
+        if: env.HAS_SECRETS == 'true'
+        env:
+          GH_TOKEN: ${{ steps.prod-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          sha="$(gh api repos/Corey-Alan-Consulting/platform-infra/commits/main --jq .sha)"
+          src=repos/Corey-Alan-Consulting/platform-infra/contents/kyverno/policies
+          files="$(gh api "$src?ref=$sha" --jq '.[] | select(.type == "file") | .name
+            | select(test("\\.yaml$") and (test("-test\\.yaml$|^verify-image-signature-enforce-ivpol\\.yaml$") | not))')"
+          # Never vendor an empty listing over a working overlay.
+          test -n "$files"
+          rm -f kyverno-policies-prod/upstream/*.yaml
+          for f in $files; do
+            gh api -H 'Accept: application/vnd.github.raw' "$src/$f?ref=$sha" > "kyverno-policies-prod/upstream/$f"
+            grep -q '^kind: ' "kyverno-policies-prod/upstream/$f"
+          done
+          echo "prod_sha=$sha" >> "$GITHUB_ENV"
+
+      # An App token, not GITHUB_TOKEN, so the PR triggers this check.
+      - name: Generate GitHub App token (homelab-infra)
+        id: app-token
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ secrets.GITOPS_APP_ID }}
+          private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open re-vendor PR if prod moved
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: chore/kyverno-prod-parity-revendor
+          add-paths: kyverno-policies-prod/upstream
+          title: "chore(kyverno): re-vendor prod policies"
+          commit-message: "chore(kyverno): re-vendor prod policies from platform-infra ${{ env.prod_sha }}"
+          body: |
+            Prod's `kyverno/policies` changed (platform-infra `${{ env.prod_sha }}`).
+            `kyverno-policies-prod/upstream/` is re-vendored verbatim; the staging
+            scope and Audit mode come from `kyverno-policies-prod/kustomization.yaml`.
+
+            If the parity check fails, prod added a policy or rule the overlay does
+            not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
+            branch is rebuilt daily), then re-run this workflow.
+
+      - name: Fail if the vendored copy differs from prod
+        if: github.event_name == 'pull_request' && env.HAS_SECRETS == 'true'
+        run: |
+          if [ -n "$(git status --porcelain -- kyverno-policies-prod/upstream)" ]; then
+            git status --short -- kyverno-policies-prod/upstream
+            echo "::error::kyverno-policies-prod/upstream differs from prod main: this PR edited the copy (edit prod instead) or prod moved (merge the open re-vendor PR first)."
+            exit 1
+          fi
+
+      - name: Fail if a PR without prod access edits the copy
+        if: github.event_name == 'pull_request' && env.HAS_SECRETS != 'true'
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- kyverno-policies-prod/upstream; then
+            echo "::error::kyverno-policies-prod/upstream changed on a PR that cannot be checked against prod."
+            exit 1
+          fi
+
+      - name: Render is staging-scoped and Audit
+        run: scripts/check-kyverno-prod-parity.sh

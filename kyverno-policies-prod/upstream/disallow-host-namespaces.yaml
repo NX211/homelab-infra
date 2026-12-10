@@ -1,0 +1,48 @@
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-host-namespaces
+  annotations:
+    policies.kyverno.io/title: Disallow Host Namespaces
+    policies.kyverno.io/category: Pod Security Standards (Baseline)
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Host namespaces (Process ID namespace, Inter-Process Communication namespace,
+      and network namespace) allow access to shared information and can be used to
+      elevate privileges. Pods should not be allowed to use host namespaces.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: host-namespaces
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: NotIn
+                    values:
+                      - kube-system
+                      - kube-public
+                      - kube-node-lease
+                      - grafana-monitoring
+                      # GKE-managed node addons that legitimately use host namespaces
+                      - gke-managed-cim
+                      - gke-managed-system
+                      - gke-managed-networking-dra-driver
+                      - gmp-system
+                      # kube-bench (CIS benchmark, VUL-2.7) sees the kubelet through
+                      # hostPID; read-only, non-root, API-server-only egress.
+                      - security-bench
+      validate:
+        message: "Sharing the host namespaces is not allowed."
+        pattern:
+          spec:
+            =(hostPID): false
+            =(hostIPC): false
+            =(hostNetwork): false

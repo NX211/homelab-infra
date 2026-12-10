@@ -1,0 +1,70 @@
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-resource-limits
+  annotations:
+    policies.kyverno.io/title: Require Resource Limits
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Containers must specify CPU and memory resource requests and limits.
+      This ensures predictable resource usage and prevents resource exhaustion.
+spec:
+  validationFailureAction: Enforce  # Enforced 2026-06-26 — in-scope (first-party) namespaces are clean
+  background: true
+  rules:
+    - name: validate-resources
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: NotIn
+                    values:
+                      # ── Canonical non-first-party exclusion (keep identical across
+                      # require-labels / require-resource-limits / disallow-latest-tag) ──
+                      # System / Kubernetes
+                      - kube-system
+                      - kube-public
+                      - kube-node-lease
+                      - default
+                      - kyverno
+                      # GKE-managed (Google-owned pod specs)
+                      - gmp-system
+                      - gke-managed-cim
+                      - gke-managed-system
+                      - gke-managed-networking-dra-driver
+                      - gke-managed-volumepopulator
+                      # Platform operators / third-party addons (manage their own pod
+                      # specs; not first-party workloads)
+                      - argocd
+                      - cert-manager
+                      - external-secrets-system
+                      - goldilocks
+                      - grafana-monitoring
+                      - oauth2-proxy
+                      - redis
+                      - redis-operator
+                      - reloader
+                      - traefik
+                      - velero
+                      - vpa
+                      - probo
+      validate:
+        message: "CPU and memory resource requests and limits are required."
+        pattern:
+          spec:
+            containers:
+              - name: "*"
+                resources:
+                  requests:
+                    memory: "?*"
+                    cpu: "?*"
+                  limits:
+                    memory: "?*"
+                    cpu: "?*"

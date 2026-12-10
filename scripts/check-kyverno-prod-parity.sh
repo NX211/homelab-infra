@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Asserts the rendered kyverno-policies-prod overlay is staging-scoped and Audit:
+# every ClusterPolicy rule is validate-only and matches only Pods in
+# staging/*-staging, and every ImageValidatingPolicy is [Audit], failurePolicy
+# Ignore, with the staging matchCondition. Catches a re-vendored prod file not
+# in resources, or a rule the overlay does not patch.
+set -euo pipefail
+
+dir="$(dirname "$0")/../kyverno-policies-prod"
+listed="$(yq '.resources[]' "$dir/kustomization.yaml" | sort)"
+vendored="$(cd "$dir" && ls upstream/*.yaml | sort)"
+if [ "$listed" != "$vendored" ]; then
+  echo "kustomization.yaml resources differ from the vendored files in upstream/:" >&2
+  diff <(echo "$listed") <(echo "$vendored") >&2 || true
+  exit 1
+fi
+
+# The overlay replaces the IVPol's matchConditions; refuse to drop prod's own.
+if [ "$(yq '.spec.matchConditions' "$dir/upstream/verify-image-signature-ivpol.yaml")" != "null" ]; then
+  echo "prod's verify-image-signature now sets matchConditions; merge them into the overlay patch" >&2
+  exit 1
+fi
+
+out="$(mktemp)"
+trap 'rm -f "$out"' EXIT
+kubectl kustomize "$dir" > "$out"
+
+scope='{"any":[{"resources":{"kinds":["Pod"],"namespaces":["staging","*-staging"]}}]}'
+condition="request.namespace == 'staging' || request.namespace.endsWith('-staging')"
+
+bad="$(yq -o=json -I=0 'select(.kind != null)' "$out" | jq -r \
+  --argjson scope "$scope" --arg condition "$condition" '
+  if .kind == "ClusterPolicy" then
+    (if .spec.validationFailureAction != "Audit" then "\(.metadata.name): validationFailureAction is not Audit" else empty end),
+    (.spec.rules[] | select(.match != $scope) | "\(.name): match is not the staging scope"),
+    (.metadata.name as $n | [paths(type == "object") as $q | getpath($q) | to_entries[] | select(.key | test("(?i)failureaction"))][]
+      | select((.key | test("Overrides$")) or .value != "Audit") | "\($n): \(.key)=\(.value | tojson) is not Audit"),
+    (.spec.rules[] | select(has("mutate") or has("generate") or has("verifyImages")) | "\(.name): changes pods, not validate-only")
+  elif .kind == "ImageValidatingPolicy" then
+    (if .spec.validationActions != ["Audit"] then "\(.metadata.name): validationActions is not [Audit]" else empty end),
+    (if .spec.failurePolicy != "Ignore" then "\(.metadata.name): failurePolicy is not Ignore" else empty end),
+    (if .spec.matchConstraints.namespaceSelector != null then "\(.metadata.name): namespaceSelector still set" else empty end),
+    (if [.spec.matchConditions[]?.expression] != [$condition] then "\(.metadata.name): matchConditions is not the staging scope" else empty end)
+  else "\(.kind)/\(.metadata.name): unexpected kind" end')"
+
+if [ -n "$bad" ]; then
+  echo "kyverno-policies-prod renders outside the staging Audit scope:" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+echo "kyverno-policies-prod: $(yq ea '[select(.kind != null)] | length' "$out") policies, all staging-scoped and Audit"
