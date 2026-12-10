@@ -48,9 +48,10 @@ spec:
             - name: COREYALAN_BASE_URL
               value: https://coreyalan.com
             # Every namespace holding a managed app's base ConfigMap and
-            # Middleware. Each one also needs the Role + RoleBinding in rbac.yaml.
+            # Middleware. Each also needs a Role + RoleBinding (rbac.yaml for
+            # `staging`, the app's chart otherwise).
             - name: NAMESPACES
-              value: staging,gatherbee-staging,blue-skysolutions-com-staging,reggiesbbq-staging,showcase-staging
+              value: staging,gatherbee-staging,blue-skysolutions-com-staging,reggiesbbq-staging,showcase-staging,capturly-web-staging,jlshaw-link-staging,coreyalan-com-staging,dispatchr-social-staging
           envFrom:
             - secretRef:
                 name: allowlist-reconciler-secrets
