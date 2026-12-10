@@ -25,6 +25,8 @@ argo-cd:
       # Homelab CI (staging-track) reads app status with its own account, so it
       # has its own audit identity and policy. role:app-status below.
       accounts.ci-readonly: apiKey
+      # Prod Kargo verifies GatherBee staging promotions; reads that one app only.
+      accounts.kargo: apiKey
       # Argo ships no built-in health assessment for the CloudNativePG Cluster
       # CR, so the `postgresql` app perpetually reported "Unknown" health even
       # while the database was up. This Lua check reads the CR's `Ready`
@@ -115,6 +117,8 @@ argo-cd:
         g, port-ocean-user, role:readonly
         p, role:app-status, applications, get, */*, allow
         g, ci-readonly, role:app-status
+        p, role:kargo, applications, get, default/staging-gatherbee, allow
+        g, kargo, role:kargo
 
     params:
       # Run server without TLS (Traefik handles TLS termination)
