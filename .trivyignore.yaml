@@ -46,7 +46,7 @@ misconfigurations:
   - id: KSV-0113
     paths:
       - "external-secrets-operator/manifests/artifact-registry-token-rbac.yaml"
-      - "external-secrets-operator/manifests/redis-credentials-store.yaml"
+      - "external-secrets-operator/manifests/redis-credentials-rbac.yaml"
     statement: >-
       The artifact-registry-token and redis-credentials stores' reader Roles
       grant only `get` on one named Secret each, by resourceName. KSV-0113
