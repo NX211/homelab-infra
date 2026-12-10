@@ -46,9 +46,10 @@ misconfigurations:
   - id: KSV-0113
     paths:
       - "external-secrets-operator/manifests/artifact-registry-token-rbac.yaml"
+      - "external-secrets-operator/manifests/redis-credentials-rbac.yaml"
     statement: >-
-      The artifact-registry-token store's reader Role grants only `get` on the
-      one ESO-minted Artifact Registry token Secret, by resourceName. KSV-0113
+      The artifact-registry-token and redis-credentials stores' reader Roles
+      grant only `get` on one named Secret each, by resourceName. KSV-0113
       does not evaluate resourceNames, so it flags any Secrets grant. Ends when
       the rule honours resourceNames or the scoped store is replaced.
     expired_at: 2027-01-30
