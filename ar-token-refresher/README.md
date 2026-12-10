@@ -13,7 +13,8 @@ material on the cluster or in Bitwarden.
    the keyless `homelab-ar-puller@platform-infra-prod` SA (AR reader on all five
    projects) for a ~60-min Artifact Registry access token.
 3. It writes that token into the `gcr-pull-secret-*` dockerconfigjson
-   secrets in `staging` (refresher.yaml `SECRETS`) and `capturly-live` (one). One token covers every `us-central1-docker.pkg.dev`
+   secrets in `staging` (refresher.yaml `SECRETS`, empty until
+   scripts/gen-staging-app.sh adds an app) and `capturly-live` (one). One token covers every `us-central1-docker.pkg.dev`
    repo. Runs every 30 min.
 
 GCP side (pool, provider, puller SA, bindings):
@@ -33,13 +34,13 @@ policy, verify on the cluster:
    kubectl -n ar-pull-system create job --from=cronjob/ar-token-refresher bootstrap
    kubectl -n ar-pull-system logs job/bootstrap
    ```
-   Expect `refreshed staging: gcr-pull-secret-...`. The most likely failure is
+   Expect `refreshed capturly-live: gcr-pull-secret-capturly-live`. The most likely failure is
    the **WIF audience** — if STS rejects the token, confirm the projected-token
    audience, the script's `AUDIENCE`, and the provider's expected audience all
    match, and that `attribute_condition` on the provider matches the subject.
 3. **Confirm a keyless pull:** roll one staging deployment and check the image
-   pulls using the refreshed secret (e.g. `kubectl -n staging rollout restart
-   deploy/<app>` and watch events).
+   pulls using the refreshed secret (e.g. `kubectl -n capturly-live rollout
+   restart deploy/<app>` and watch events).
 
 ## Cutover (only after the above passes)
 

@@ -56,10 +56,10 @@ kind: Namespace
 metadata:
   name: staging
   annotations:
-    # The business-plane app syncs with prune: true. Seven staging-apps/*
-    # Applications deploy into this namespace, so dropping it from this file --
-    # a one-line edit -- would otherwise delete the namespace and everything
-    # those apps run in it. Removing staging from the plane should be a
+    # The business-plane app syncs with prune: true. staging-shared, the
+    # allowlist-reconciler and any app scripts/gen-staging-app.sh emits deploy
+    # into this namespace, so dropping it from this file -- a one-line edit --
+    # would otherwise delete the namespace and everything those apps run in it. Removing staging from the plane should be a
     # deliberate manual act, not a side effect of a diff.
     argocd.argoproj.io/sync-options: Prune=false
   labels:

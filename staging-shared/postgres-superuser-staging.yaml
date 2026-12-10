@@ -1,8 +1,7 @@
 ---
 # Shared Postgres superuser for the db-init hook of staging-app chart apps in
-# `staging`: dispatchr-social until it moves, and whatever
-# scripts/gen-staging-app.sh --database emits. Remove this app once no
-# staging-app app can set database.enabled.
+# `staging`: whatever scripts/gen-staging-app.sh --database emits. Remove this
+# app once no staging-app app can set database.enabled.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
