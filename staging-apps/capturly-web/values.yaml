@@ -110,15 +110,6 @@ staging-app:
     # WEBHOOK_SECRET come from Bitwarden via the externalSecrets block below.
     - name: COREYALAN_API_URL
       value: https://staging.coreyalan.com
-    # Redis Sentinel (prod parity — same redis-ng-sentinel endpoint as prod)
-    - name: REDIS_SENTINEL_HOST
-      value: redis-ng-sentinel.redis.svc.cluster.local
-    - name: REDIS_SENTINEL_PORT
-      value: "26379"
-    - name: REDIS_SENTINEL_MASTER
-      value: mymaster
-    # Standalone redis-apps (N7, prod parity). Releases that read REDIS_HOST
-    # use it and ignore REDIS_SENTINEL_*, which go once every release has it.
     - name: REDIS_HOST
       value: redis-apps.redis.svc.cluster.local
     - name: REDIS_PORT
@@ -183,8 +174,7 @@ staging-app:
       # p=reject drops when sent through the sandbox domain.
       - name: MAILGUN_FROM
         key: 7837607b-af48-49e9-86cb-b4f00018b1bc
-      # Redis Sentinel auth. Value MUST equal redis-ng's password (helm-charts/
-      # redis externalsecret) — set this Bitwarden secret to the same value.
+      # Same value as redis-credentials (helm-charts/redis externalsecret).
       - name: REDIS_PASSWORD
         key: e530ef06-e9e5-4727-b980-b436011e9530
       # Studios — DO shared secret + guest-invite kill-switch

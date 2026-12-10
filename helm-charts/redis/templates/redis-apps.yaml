@@ -2,7 +2,7 @@
 ---
 # redis-apps: the shared app Redis — one standalone pod with AOF on a disk,
 # mirroring prod (platform-infra helm-charts/redis/templates/redis-apps.yaml,
-# N7 2026-11-09). Replaces redis-ng's Sentinel set for the prod-parity apps.
+# N7 2026-11-09).
 # Difference from prod: local-path is node-local (prod uses a regional PD),
 # so the pod is pinned to the storage node.
 apiVersion: redis.redis.opstreelabs.in/v1beta2

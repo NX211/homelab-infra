@@ -39,7 +39,7 @@ postgres:
 # Dedicated Redis for Synapse worker replication.
 # MUST be noeviction (a shared LRU cache would corrupt the replication stream)
 # and Synapse's redis client speaks plain host:port (no Sentinel) — hence a
-# dedicated standalone instance rather than reusing redis-ng-sentinel.
+# dedicated standalone instance rather than a shared one.
 # In-cluster only; no persistence needed (replication state is ephemeral).
 # --------------------------------------------------------------------------
 redis:

@@ -2,7 +2,7 @@
 ---
 # redis-shared: persistent standalone store for homelab-only apps (authelia
 # sessions, gitea sessions/cache). `noeviction` + AOF so session/cache keys are
-# never dropped — the opposite personality from redis-ng's disposable cache.
+# never dropped.
 # Passwordless to stay a drop-in for the apps that used the old `redis` Service
 # (ClusterIP-only, in-cluster). No prod equivalent.
 apiVersion: redis.redis.opstreelabs.in/v1beta2

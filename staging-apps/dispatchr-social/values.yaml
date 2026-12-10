@@ -83,15 +83,6 @@ staging-app:
       value: dispatchr-social
     - name: PUBSUB_TOPIC_NAME
       value: job-queue-staging
-    # Redis Sentinel (prod parity — same redis-ng-sentinel endpoint as prod)
-    - name: REDIS_SENTINEL_HOST
-      value: redis-ng-sentinel.redis.svc.cluster.local
-    - name: REDIS_SENTINEL_PORT
-      value: "26379"
-    - name: REDIS_SENTINEL_MASTER
-      value: mymaster
-    # Standalone redis-apps (N7, prod parity). Releases that read REDIS_HOST
-    # use it and ignore REDIS_SENTINEL_*, which go once every release has it.
     - name: REDIS_HOST
       value: redis-apps.redis.svc.cluster.local
     - name: REDIS_PORT
@@ -202,7 +193,7 @@ staging-app:
         key: b67c88e5-27cc-454a-8b33-b423018abbda
       - name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
         key: c0a65c7c-7c69-4375-8f74-b423018ae494
-      # Value MUST equal redis-ng's password (helm-charts/redis externalsecret).
+      # Same value as redis-credentials (helm-charts/redis externalsecret).
       - name: REDIS_PASSWORD
         key: 6a68a51f-4939-42f1-a5b1-b423018b377f
       # SeaweedFS S3 credentials (identity: dispatchr-social; scoped to dispatchr-social-uploads)

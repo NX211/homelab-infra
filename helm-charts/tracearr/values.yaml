@@ -212,7 +212,7 @@ externalDatabase:
 # Redis is external: reuse the operator-managed redis-shared (noeviction, AOF)
 # in the `redis` namespace. DB index 3 keeps Tracearr's BullMQ keyspace clear of
 # Gitea (db 0) and Authelia (db 1). BullMQ requires noeviction — redis-shared
-# already runs maxmemory-policy noeviction, unlike redis-ng (allkeys-lru).
+# already runs maxmemory-policy noeviction.
 redis:
   enabled: false
 
