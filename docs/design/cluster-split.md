@@ -94,8 +94,9 @@ stays the scaling knob.
 | One untrusted Android build pod (gVisor) | **4 vCPU** | **4 GiB** |
 
 Platform is dominated by monitoring (877m / 5.0 GiB) and ArgoCD (721m / 1.3 GiB); the rest
-are hundreds of MiB each. ARC is capped at `maxRunners: 2`, so the build burst ceiling is
-about 8 vCPU / 8 GiB.
+are hundreds of MiB each. ARC's cap (`maxRunners` in `arc-scaleset-staging.yaml`) is 10, but
+most runners are staging-track jobs that poll Argo CD and wait. The burst is the smoke runs:
+about 3 at once at 4 vCPU / 4 GiB each is about 12 vCPU / 12 GiB.
 
 **Control plane — 3 x `talos-cp`:** 4 vCPU, 8 GiB, 100 GiB NVMe. etcd stays small at this
 app count; the disk wants low latency more than capacity.
