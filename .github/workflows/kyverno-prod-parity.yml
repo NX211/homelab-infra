@@ -95,6 +95,11 @@ jobs:
             not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
             branch is rebuilt daily), then re-run this workflow.
 
+            If `verify-image-signature-ivpol.yaml` changed, restart Kyverno after the
+            sync. When the IVPol was first created, 30/80 Pod verifications errored and
+            no PolicyReport rows were written until both controllers were restarted.
+            `kubectl -n kyverno rollout restart deploy/kyverno-admission-controller deploy/kyverno-reports-controller`
+
       - name: Fail if the vendored copy differs from prod
         if: github.event_name == 'pull_request' && env.HAS_SECRETS == 'true'
         run: |
