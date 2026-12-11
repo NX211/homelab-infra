@@ -3,7 +3,7 @@
 #
 # Daily: re-vendor and open a PR when prod moved. On a PR touching the overlay:
 # fail if the vendored copy differs from prod main, then assert the render is
-# staging-scoped and Audit. Prod's Deny cohort (verify-image-signature-enforce)
+# staging-scoped. Prod's Audit image-signature cohort (verify-image-signature)
 # and the kyverno CLI test files are not vendored.
 name: Kyverno Prod Parity
 
@@ -56,7 +56,7 @@ jobs:
           sha="$(gh api repos/Corey-Alan-Consulting/platform-infra/commits/main --jq .sha)"
           src=repos/Corey-Alan-Consulting/platform-infra/contents/kyverno/policies
           files="$(gh api "$src?ref=$sha" --jq '.[] | select(.type == "file") | .name
-            | select(test("\\.yaml$") and (test("-test\\.yaml$|^verify-image-signature-enforce-ivpol\\.yaml$") | not))')"
+            | select(test("\\.yaml$") and (test("-test\\.yaml$|^verify-image-signature-ivpol\\.yaml$") | not))')"
           # Never vendor an empty listing over a working overlay.
           test -n "$files"
           rm -f kyverno-policies-prod/upstream/*.yaml
@@ -96,7 +96,7 @@ jobs:
             not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
             branch is rebuilt daily), then re-run this workflow.
 
-            If `verify-image-signature-ivpol.yaml` changed, restart Kyverno after the
+            If `verify-image-signature-enforce-ivpol.yaml` changed, restart Kyverno after the
             sync. When the IVPol was first created, 30/80 Pod verifications errored and
             no PolicyReport rows were written until both controllers were restarted.
             `kubectl -n kyverno rollout restart deploy/kyverno-admission-controller deploy/kyverno-reports-controller`
