@@ -10,9 +10,8 @@
 # until Kyverno restarts (upstream as of v0.22.1). GKE's metadata server path
 # does not hit this, so prod keeps `google`.
 #
-# Refreshed every 2m; tokens last 15m. The IVPol is Deny with failurePolicy Fail:
-# until this Secret exists (fresh bootstrap), staging app pods are denied. Once
-# it syncs, restart kyverno-admission-controller.
+# Refreshed every 2m; tokens last 15m. The IVPol is Deny with failurePolicy Fail,
+# so until this Secret exists (fresh bootstrap) staging app pods are denied.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

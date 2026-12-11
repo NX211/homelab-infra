@@ -100,8 +100,8 @@ jobs:
             scope and the ClusterPolicies' Audit mode come from
             `kyverno-policies-prod/kustomization.yaml`.
 
-            If the parity check fails, prod added, renamed or removed a policy or rule the overlay does
-            not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
+            If the parity check fails, prod added, renamed or removed a policy or rule
+            the overlay does not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
             branch is rebuilt daily), then re-run this workflow.
 
             If an ImageValidatingPolicy changed, restart Kyverno after the sync (see

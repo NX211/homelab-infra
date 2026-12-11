@@ -53,7 +53,7 @@ if [ -n "$bad" ]; then
   exit 1
 fi
 ivpols="$(yq ea '[select(.kind == "ImageValidatingPolicy")] | length' "$out")"
-if [ "$ivpols" = 0 ] || ! [ "$ivpols" -ge 1 ] 2>/dev/null; then
+if ! [ "$ivpols" -ge 1 ] 2>/dev/null; then
   echo "kyverno-policies-prod renders no ImageValidatingPolicy: staging would verify no image signatures" >&2
   exit 1
 fi
