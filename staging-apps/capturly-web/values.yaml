@@ -14,7 +14,6 @@ nextjs-app:
   # changes, as on prod.
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
-
   # Two of prod's crons, same schedules and limits, against the in-cluster
   # Service; the staging-app chart ran the same two. The rest stay off until
   # each is checked for staging (some act on the prod-shared GCS transfer
@@ -32,24 +31,21 @@ nextjs-app:
     jobs:
       - {name: license-revocation-prune, schedule: "10 3 * * *", path: /api/cron/license-revocation-prune, activeDeadlineSeconds: 120}
       - {name: session-expiry, schedule: "*/30 * * * *", path: /api/cron/session-expiry, activeDeadlineSeconds: 120}
-
   image:
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web
-    digest: "sha256:be24fd121a2cc42c05a80ddfd0531dedfe0538da877fa002d741f87c92e4067e" # written by gitops-staging-update.yml
+    digest: "sha256:0a2ae2e24c0751e4779253ad878d83f0995753fbd5d7610e31a52e461a7c6efa" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
     - name: gcr-pull-secret-capturly-web
   # Monorepo standalone build: Next writes its image cache under apps/web/.
   cacheMountPath: /app/apps/web/.next/cache
-
   ingress:
     enabled: true
     host: staging.capturly.app
     clusterIssuer: letsencrypt-prod
     middlewares:
       - name: capturly-web-staging-ipallowlist
-
   # Prod's shape at homelab size.
   replicaCount: 1
   # Surge first: the chart's prod default (maxSurge 0) removes the only
@@ -78,7 +74,6 @@ nextjs-app:
     limitsCpu: "4"
     limitsMemory: 6Gi
     pods: "15"
-
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   # The database exists; no db-init and no superuser credential here.
   cloudSQL:
@@ -86,8 +81,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web-migrate
-    digest: "sha256:ff03525740bc1495e8dae987820ee31db9f24fe01b93a8b9c89c1df46815f441" # written by gitops-staging-update.yml
-
+    digest: "sha256:95ca2c94f76ff0e507b3972a03d1c0b8c4eb773cc106b504c766faa9543abedb" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
@@ -96,7 +90,6 @@ nextjs-app:
       - path: /api/auth/signin
         tier: strict
         prefixMatch: true
-
   networkPolicy:
     ingressControllerNamespace: default
     # Stripe, Google and Apple sign-in, Mailgun, Cloudflare TURN, GCS, Sentry.
@@ -181,7 +174,6 @@ nextjs-app:
   readinessProbe:
     httpGet:
       path: /api/health
-
 # --- Staging-only objects (templates/) ---
 bitwarden:
   projectID: "e4e50481-5885-41f4-b138-b435015fa5b3" # Staging - Capturly
