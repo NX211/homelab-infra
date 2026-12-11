@@ -265,13 +265,21 @@ jobs:
 
       - name: Wait before retrying the PR push
         if: steps.create-pr.outcome == 'failure'
-        run: sleep 20
+        run: |
+          echo "::warning::Create PR failed; retrying once in 20s"
+          sleep 20
 
       - name: Create PR (retry)
         id: create-pr-retry
         if: steps.create-pr.outcome == 'failure'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with: *create-pr-inputs
+
+      - name: Resolve PR number
+        id: pr
+        env:
+          NUMBER: ${{ steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number }}
+        run: echo "number=${NUMBER}" >> "$GITHUB_OUTPUT"
 
       # One AR push emits an event per tag, and both the git-SHA and the
       # v<semver> dispatch write IDENTICAL digests. If the SHA PR merges
@@ -286,7 +294,7 @@ jobs:
       # to the prod org, exactly as staging-promote.yml does.
       - name: Generate GitHub App token for production dispatch
         id: promote-token
-        if: steps.update.outputs.promote == 'true' && !(steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number)
+        if: steps.update.outputs.promote == 'true' && !steps.pr.outputs.number
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
           app-id: ${{ secrets.GITOPS_APP_ID }}
@@ -296,7 +304,7 @@ jobs:
           permission-contents: write # repository_dispatch
 
       - name: Promote directly when the release PR lost the digest race
-        if: steps.update.outputs.promote == 'true' && !(steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number)
+        if: steps.update.outputs.promote == 'true' && !steps.pr.outputs.number
         env:
           GH_TOKEN: ${{ steps.promote-token.outputs.token }}
           APP_NAME: ${{ github.event.client_payload.app_name }}
@@ -342,10 +350,10 @@ jobs:
           fi
 
       - name: Merge PR
-        if: steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number
+        if: steps.pr.outputs.number
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           # Merge directly instead of using --auto. Auto-merge enables
           # the merge but doesn't wait — the job finishes, the

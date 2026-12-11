@@ -8,8 +8,8 @@
 # One generator on purpose. Until 2026-10-27 platform-infra's onboard-app.sh
 # carried its own copy of this logic and the two had drifted: this one emitted
 # no probes (the homepage got SSR-rendered on every kubelet tick), no migration
-# image, no env/secrets wiring and no CoreDNS entry, while that one never
-# registered the smoke suite. onboard-app.sh now calls this script.
+# image, no env/secrets wiring and no CoreDNS entry. onboard-app.sh now calls
+# this script.
 #
 # Callers:
 #   - platform-infra scripts/onboard-app.sh (CLI and scaffold lanes) with --no-pr;
