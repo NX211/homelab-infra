@@ -1,0 +1,40 @@
+---
+# Artifact Registry pull secret for the verify-image-signature IVPol
+# (kyverno-policies-prod), from the ESO-minted token
+# (external-secrets-operator/manifests/artifact-registry-generator.yaml).
+#
+# The IVPol cannot use the `google` provider here. go-containerregistry's
+# google.Keychain builds its token source once, from the first admission
+# request's context; on this cluster's external_account (STS) credentials every
+# refresh after that first ~60-min token then fails with "context canceled"
+# until Kyverno restarts (upstream as of v0.22.1). GKE's metadata server path
+# does not hit this, so prod keeps `google`.
+#
+# Refreshed every 2m; tokens last 15m.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kyverno-ar-pull
+  namespace: kyverno
+spec:
+  refreshInterval: 2m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: artifact-registry-token
+  target:
+    name: kyverno-ar-pull
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/dockerconfigjson
+      engineVersion: v2
+      data:
+        .dockerconfigjson: '{"auths":{"us-central1-docker.pkg.dev":{"username":"{{ .username }}","password":"{{ .password }}","auth":"{{ printf "%s:%s" .username .password | b64enc }}"}}}'
+  data:
+    - secretKey: username
+      remoteRef:
+        key: artifact-registry-token
+        property: username
+    - secretKey: password
+      remoteRef:
+        key: artifact-registry-token
+        property: password

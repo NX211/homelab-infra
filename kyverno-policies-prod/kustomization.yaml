@@ -15,10 +15,7 @@
 # Prod's Deny cohort for image signatures (verify-image-signature-enforce) is not
 # vendored; staging runs the Audit cohort only. It is failurePolicy Ignore with
 # background off, so a verifier error admits the pod with no result: no
-# verify-image-signature rows means unknown, not clean. After any IVPol change,
-# restart kyverno-admission-controller and kyverno-reports-controller: when the
-# IVPol was first created, 30/80 Pod verifications errored and no rows were
-# written until both were restarted.
+# verify-image-signature rows means unknown, not clean.
 # scripts/check-kyverno-prod-parity.sh asserts the rendered scope and mode.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -74,3 +71,10 @@ patches:
         value:
           - name: staging-app-namespaces
             expression: request.namespace == 'staging' || request.namespace.endsWith('-staging')
+      # Prod's `google` provider breaks here after its first token expires; read
+      # the ESO-refreshed pull secret instead (kyverno-policies-business/registry-auth-ar-pull.yaml).
+      - op: replace
+        path: /spec/credentials
+        value:
+          allowInsecureRegistry: false
+          secrets: [kyverno-ar-pull]

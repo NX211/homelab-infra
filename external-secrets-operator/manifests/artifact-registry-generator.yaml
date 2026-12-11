@@ -79,6 +79,7 @@ spec:
         - coreyalan-com-staging
         - dispatchr-social-staging
         - provisioning
+        - kyverno # verify-image-signature IVPol (kyverno-policies-business/registry-auth-ar-pull.yaml)
   provider:
     kubernetes:
       server:
