@@ -33,7 +33,7 @@ nextjs-app:
       - {name: session-expiry, schedule: "*/30 * * * *", path: /api/cron/session-expiry, activeDeadlineSeconds: 120}
   image:
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web
-    digest: "sha256:0a2ae2e24c0751e4779253ad878d83f0995753fbd5d7610e31a52e461a7c6efa" # written by gitops-staging-update.yml
+    digest: "sha256:19e351f54230a4c38971c46071468eef8025cf49c30117f32c8e5b2de0acb5f3" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -81,7 +81,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/capturly-app/capturly/capturly-web-migrate
-    digest: "sha256:95ca2c94f76ff0e507b3972a03d1c0b8c4eb773cc106b504c766faa9543abedb" # written by gitops-staging-update.yml
+    digest: "sha256:725222d9c592914fed0160b5002ac6e2f4e084ded310aa9173b6be0965b0073f" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
