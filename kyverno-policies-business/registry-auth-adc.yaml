@@ -12,7 +12,7 @@
 # kubelet rotates. Kyverno's `google` registry credential helper resolves it via
 # Google ADC, which exchanges that token at STS for a ~60-min access token in
 # memory. Nothing is stored, so there is no key to rotate. Used by the
-# ClusterPolicies here; the verify-image-signature IVPol cannot use it (see
+# ClusterPolicies here; the image-signature IVPol cannot use it (see
 # registry-auth-ar-pull.yaml).
 #
 # `homelab-ar-puller` is reused deliberately: it already holds

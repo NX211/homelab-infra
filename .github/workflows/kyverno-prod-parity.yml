@@ -3,8 +3,7 @@
 #
 # Daily: re-vendor and open a PR when prod moved. On a PR touching the overlay:
 # fail if the vendored copy differs from prod main, then assert the render is
-# staging-scoped and Audit. Prod's Deny cohort (verify-image-signature-enforce)
-# and the kyverno CLI test files are not vendored.
+# staging-scoped. Vendored: everything but *-test.yaml and IVPols not [Deny].
 name: Kyverno Prod Parity
 
 on:
@@ -56,13 +55,21 @@ jobs:
           sha="$(gh api repos/Corey-Alan-Consulting/platform-infra/commits/main --jq .sha)"
           src=repos/Corey-Alan-Consulting/platform-infra/contents/kyverno/policies
           files="$(gh api "$src?ref=$sha" --jq '.[] | select(.type == "file") | .name
-            | select(test("\\.yaml$") and (test("-test\\.yaml$|^verify-image-signature-enforce-ivpol\\.yaml$") | not))')"
+            | select(test("\\.yaml$") and (test("-test\\.yaml$") | not))')"
           # Never vendor an empty listing over a working overlay.
           test -n "$files"
           rm -f kyverno-policies-prod/upstream/*.yaml
           for f in $files; do
-            gh api -H 'Accept: application/vnd.github.raw' "$src/$f?ref=$sha" > "kyverno-policies-prod/upstream/$f"
-            grep -q '^kind: ' "kyverno-policies-prod/upstream/$f"
+            p="kyverno-policies-prod/upstream/$f"
+            gh api -H 'Accept: application/vnd.github.raw' "$src/$f?ref=$sha" > "$p"
+            grep -q '^kind: ' "$p"
+            # Keep only [Deny] IVPols; prod's Audit cohort stays out.
+            actions="$(yq ea -o=json -I=0 '[select(.kind == "ImageValidatingPolicy") | .spec.validationActions]' "$p")"
+            case "$actions" in
+              '[]'|'[["Deny"]]') ;;
+              '[["Audit"]]') echo "::notice::not vendoring prod's Audit IVPol $f"; rm "$p" ;;
+              *) echo "::error::$f: unexpected IVPol validationActions $actions"; exit 1 ;;
+            esac
           done
           echo "prod_sha=$sha" >> "$GITHUB_ENV"
 
@@ -90,15 +97,15 @@ jobs:
           body: |
             Prod's `kyverno/policies` changed (platform-infra `${{ env.prod_sha }}`).
             `kyverno-policies-prod/upstream/` is re-vendored verbatim; the staging
-            scope and Audit mode come from `kyverno-policies-prod/kustomization.yaml`.
+            scope and the ClusterPolicies' Audit mode come from
+            `kyverno-policies-prod/kustomization.yaml`.
 
-            If the parity check fails, prod added a policy or rule the overlay does
-            not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
+            If the parity check fails, prod added, renamed or removed a policy or rule
+            the overlay does not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
             branch is rebuilt daily), then re-run this workflow.
 
-            If `verify-image-signature-ivpol.yaml` changed, restart Kyverno after the
-            sync. When the IVPol was first created, 30/80 Pod verifications errored and
-            no PolicyReport rows were written until both controllers were restarted.
+            If an ImageValidatingPolicy changed, restart Kyverno after the sync (see
+            `kyverno-policies-prod/kustomization.yaml`):
             `kubectl -n kyverno rollout restart deploy/kyverno-admission-controller deploy/kyverno-reports-controller`
 
       - name: Fail if the vendored copy differs from prod
@@ -118,5 +125,5 @@ jobs:
             exit 1
           fi
 
-      - name: Render is staging-scoped and Audit
+      - name: Render is staging-scoped
         run: scripts/check-kyverno-prod-parity.sh

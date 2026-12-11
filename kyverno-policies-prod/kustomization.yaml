@@ -2,24 +2,22 @@
 # Prod's Kyverno policies, evaluated on the staging app namespaces (X4 parity).
 #
 # upstream/ holds byte-identical copies of Corey-Alan-Consulting/platform-infra
-# kyverno/policies (minus *-test.yaml and the enforce cohort). Never edit them:
+# kyverno/policies (minus *-test.yaml and IVPols not [Deny]). Never edit them:
 # .github/workflows/kyverno-prod-parity.yml opens a daily re-vendor PR and fails
 # PRs whose copy differs from prod main.
 # Staging differences live here, as patches:
 #   - scope: every rule matches Pods in `staging` and `*-staging` only, so a
 #     namespace created by a future app move is covered with no change here.
 #     By name, because security-scans also carries environment=staging;
-#   - mode: Audit, in its own patch so scope survives a graduation. To give a
-#     policy prod's mode once its staging PolicyReports are clean, narrow that
-#     patch's target and relax the Audit assertion in the check script.
-# Prod's Deny cohort for image signatures (verify-image-signature-enforce) is not
-# vendored; staging runs the Audit cohort only. It is failurePolicy Ignore with
-# background off, so a verifier error admits the pod with no result: no
-# verify-image-signature rows means unknown, not clean. After any IVPol change,
-# restart kyverno-admission-controller and kyverno-reports-controller: when the
-# IVPol was first created, 30/80 Pod verifications errored and no rows were
-# written until both were restarted.
-# scripts/check-kyverno-prod-parity.sh asserts the rendered scope and mode.
+#   - mode: Audit for the ClusterPolicies, in its own patch so scope survives a
+#     graduation. To give a policy prod's mode once its staging PolicyReports are
+#     clean, narrow that patch's target and relax the Audit assertion in the
+#     check script.
+# Image signatures: only prod's [Deny] IVPols are vendored (failurePolicy Fail).
+# After any IVPol change, restart kyverno-admission-controller and
+# kyverno-reports-controller: an in-place update does not rebuild the compiled
+# keychain, and a verify error then denies staging pods.
+# scripts/check-kyverno-prod-parity.sh asserts the rendered scope and modes.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -30,7 +28,7 @@ resources:
   - upstream/require-labels.yaml
   - upstream/require-resource-limits.yaml
   - upstream/restrict-image-registries.yaml
-  - upstream/verify-image-signature-ivpol.yaml
+  - upstream/verify-image-signature-enforce-ivpol.yaml
 
 patches:
   - target:
@@ -62,10 +60,9 @@ patches:
             - resources:
                 kinds: [Pod]
                 namespaces: [staging, "*-staging"]
-  # A namespaceSelector cannot match a name pattern, so the IVPol scopes by CEL.
+  # A namespaceSelector cannot match a name pattern, so IVPols scope by CEL.
   - target:
       kind: ImageValidatingPolicy
-      name: verify-image-signature
     patch: |-
       - op: remove
         path: /spec/matchConstraints/namespaceSelector

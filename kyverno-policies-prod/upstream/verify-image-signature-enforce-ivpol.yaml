@@ -1,0 +1,151 @@
+---
+# Fail-CLOSED enforcement cohort for first-party Cosign image-signature verification.
+#
+# This is the [Deny] + failurePolicy: Fail twin of verify-image-signature
+# (verify-image-signature-ivpol.yaml, the [Audit] cohort). It is byte-identical
+# except for validationActions, failurePolicy, name, and the namespaceSelector.
+#
+# ── Per-namespace canary rollout ────────────────────────────────────────────
+# A namespace must appear in EXACTLY ONE of the two policies' namespaceSelector:
+#   • verify-image-signature          → [Audit] cohort (observe only)
+#   • verify-image-signature-enforce  → [Deny]  cohort (block unsigned pods)
+#
+# To graduate a namespace from audit to enforce:
+#   1. Confirm the namespace has shown ZERO `error` AND ZERO `fail` results from
+#      verify-image-signature for a full soak (≥1 day, incl. a deploy + crons):
+#        kubectl get ephemeralreports,polr -A -o json | \
+#          jq -r '.items[].spec.results[]? | select(.policy=="verify-image-signature") | .result' | sort | uniq -c
+#   2. Move the namespace string: delete it from verify-image-signature's
+#      namespaceSelector values, add it here. Commit, let ArgoCD sync.
+#   3. ACTIVATE — an in-place IVPol update does NOT rebuild Kyverno's compiled
+#      keychain, so credentials/match changes need a controller bounce:
+#        kubectl rollout restart deploy/kyverno-admission-controller -n kyverno
+#   4. Watch admission for ~1 day. A `fail` now BLOCKS the pod (fail-closed); an
+#      `error` also blocks (failurePolicy: Fail), so step 1's zero-error bar is
+#      mandatory, not optional.
+#
+# Recommended order (lowest blast radius first):
+#   turbo-cache → gitops-trigger → blue-skysolutions → capturly-web →
+#   jlshaw-link → coreyalan-com → dispatchr-social (async worker + crons last).
+#
+# ── Break-glass ─────────────────────────────────────────────────────────────
+# To unblock an emergency unsigned deploy without reverting the policy, create a
+# scoped, time-boxed PolicyException (delete it once resolved):
+#   kubectl create -f - <<'EOF'
+#   apiVersion: policies.kyverno.io/v1
+#   kind: PolicyException
+#   metadata: { name: breakglass-<ns>, namespace: <ns> }
+#   spec:
+#     policyRefs: [{ name: verify-image-signature-enforce, kind: ImageValidatingPolicy }]
+#     matchConditions: []   # scope as tightly as the incident allows
+#   EOF
+# Log every break-glass use as a SOC2 change-management exception.
+#
+# Requires the admission controller's Workload Identity + AR reader (see
+# helm-charts/kyverno/values.yaml rbac.serviceAccount annotation and the
+# kyverno_ar_reader* grants in terraform), and the credentials.providers block
+# below — without `google` the engine makes anonymous AR calls and every verify
+# errors (which, fail-closed, would block ALL enforced pods).
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-image-signature-enforce
+  annotations:
+    policies.kyverno.io/title: Verify Image Signatures — ENFORCE (fail-closed)
+    policies.kyverno.io/category: Software Supply Chain Security
+    policies.kyverno.io/severity: high
+spec:
+  # Fail-closed: unsigned/unverifiable first-party images are denied admission.
+  validationActions: [Deny]
+  # Fail (not Ignore): a verification error blocks admission. Safe only because
+  # verification is deterministic once credentials.providers includes google
+  # (validated across all 6 projects and across an admission-controller restart).
+  failurePolicy: Fail
+  # Max webhook timeout (Kyverno caps at 30). Critical under fail-closed: a cold
+  # verification (TUF init + AR fetch + online Rekor) must finish inside this
+  # deadline or the pod is denied. 30s absorbs the cold path.
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  credentials:
+    allowInsecureRegistry: false
+    providers:
+      - default
+      - google
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+        operations: ["CREATE", "UPDATE"]
+    namespaceSelector:
+      matchExpressions:
+        # ENFORCE COHORT — inert until populated. An `In` operator with an EMPTY
+        # values list is rejected at match-execution ("values set can't be
+        # empty") and, with failurePolicy: Fail, that error DENIES every pod
+        # create cluster-wide — so we use a sentinel value that matches no real
+        # namespace instead. To enforce: REPLACE the sentinel with real namespace
+        # names (and remove each from the [Audit] policy in the same commit).
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            # First canary, graduated 2026-06-26 (removed from the [Audit] policy
+            # in the same change). Validated: signed turbo-cache image admits in
+            # ~2-3s cold under Deny+Fail with the 30s webhook timeout, incl. after
+            # an admission-controller restart.
+            - turbo-cache
+            # Batch 2, graduated 2026-06-26 (moved out of the [Audit] policy in the
+            # same change). All verify pass across their repos; the 30s webhook
+            # timeout handles cold (cache-miss) verification under fail-closed.
+            - gitops-trigger
+            - blue-skysolutions
+            - capturly-web
+            - jlshaw-link
+            # Final batch, graduated 2026-06-26 — the two highest-stakes namespaces,
+            # held until the canary + batch 2 soaked clean. With these, image-signing
+            # is fully enforced across all 7 first-party namespaces.
+            - coreyalan-com
+            - dispatchr-social
+            # N3, graduated 2026-11-02 after a clean audit soak (every verify
+            # result a pass, none erroring).
+            - gatherbee
+            - reggiesbbq
+            # showcase, graduated 2026-11-02: its deployed images are signed by the
+            # shared build workflow and verified in the audit cohort first.
+            - showcase
+  matchImageReferences:
+    - glob: "us-central1-docker.pkg.dev/corey-alan-prod/*"
+    - glob: "us-central1-docker.pkg.dev/jl-shaw-486618/*"
+    - glob: "us-central1-docker.pkg.dev/capturly-app/*"
+    - glob: "us-central1-docker.pkg.dev/blue-skysolutions/*"
+    - glob: "us-central1-docker.pkg.dev/dispatchr-social/*"
+    - glob: "us-central1-docker.pkg.dev/platform-infra-prod/*"
+    - glob: "us-central1-docker.pkg.dev/reggiesbbq/*"
+    - glob: "us-central1-docker.pkg.dev/coreyalan-gatherbee/*"
+    - glob: "us-central1-docker.pkg.dev/coreyalan-showcase/*"
+  attestors:
+    - name: gha
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subjectRegExp: "^https://github\\.com/Corey-Alan-Consulting/.*"
+        ctlog:
+          # Online Rekor v1 (must match the audit policy). Offline rekorPubKey was
+          # tried and rejected these bundles; we keep online tlog + the 30s
+          # webhookConfiguration.timeoutSeconds to stay reliable under fail-closed.
+          url: "https://rekor.sigstore.dev"
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.gha])).all(e, e > 0)
+      message: "First-party container image is not signed by a trusted Corey-Alan-Consulting GitHub Actions workflow."
+    - expression: >-
+        images.initContainers.map(image, verifyImageSignatures(image, [attestors.gha])).all(e, e > 0)
+      message: "First-party initContainer image is not signed by a trusted Corey-Alan-Consulting GitHub Actions workflow."
+    - expression: >-
+        images.ephemeralContainers.map(image, verifyImageSignatures(image, [attestors.gha])).all(e, e > 0)
+      message: "First-party ephemeralContainer image is not signed by a trusted Corey-Alan-Consulting GitHub Actions workflow."

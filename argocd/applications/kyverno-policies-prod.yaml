@@ -1,7 +1,8 @@
 ---
 # Prod's Kyverno policies (platform-infra kyverno/policies), scoped to the staging
-# app namespaces and held in Audit, so a chart or values change prod's policies
-# would refuse or flag shows up in staging PolicyReports first. See kyverno-policies-prod/kustomization.yaml.
+# app namespaces: ClusterPolicies in Audit, so a chart or values change prod's
+# policies would refuse or flag shows up in staging PolicyReports first; image
+# signatures in prod's Deny mode. See kyverno-policies-prod/kustomization.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
