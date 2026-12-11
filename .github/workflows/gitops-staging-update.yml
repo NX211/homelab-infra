@@ -234,7 +234,12 @@ jobs:
       # A release's SHA-tag run merges and deletes this branch moments before
       # its v<semver> run re-creates it; GitHub can reject that push with a
       # transient "fatal error in commit_refs_rules" (dispatchr-worker v0.4.19
-      # lost its promote label this way). Retry once after a pause.
+      # lost its promote label this way). Retry once after a pause. The action
+      # commits and resets the checkout before it pushes, so the retry needs the
+      # update re-applied or it finds nothing to commit and reports no PR.
+      - name: Snapshot the staging update
+        run: git diff --binary HEAD > "$RUNNER_TEMP/staging-update.patch"
+
       - name: Create PR
         id: create-pr
         continue-on-error: true
@@ -263,11 +268,14 @@ jobs:
           labels: staging,auto-merge${{ steps.update.outputs.promote == 'true' && ',promote' || '' }}
           delete-branch: true
 
-      - name: Wait before retrying the PR push
+      - name: Restore the update before retrying
         if: steps.create-pr.outcome == 'failure'
         run: |
           echo "::warning::Create PR failed; retrying once in 20s"
           sleep 20
+          git checkout -f main
+          git reset --hard origin/main
+          git apply "$RUNNER_TEMP/staging-update.patch"
 
       - name: Create PR (retry)
         id: create-pr-retry
