@@ -48,9 +48,9 @@ jobs:
           fi
 
           # Regex-validate every dispatch field before use (ci-cd standard;
-          # platform-infra's staging-track.yml is the reference). digest/migrate_digest must be
-          # exact sha256 refs; tag is optional but must stay in the docker tag
-          # charset when present.
+          # platform-infra's staging-track.yml is the reference).
+          # digest/migrate_digest must be exact sha256 refs; tag is optional
+          # but must stay in the docker tag charset when present.
           if ! printf '%s' "$DIGEST" | grep -qE '^sha256:[0-9a-f]{64}$'; then
             echo "ERROR: Invalid digest: $DIGEST"
             exit 1
