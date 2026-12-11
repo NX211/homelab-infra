@@ -48,7 +48,7 @@ jobs:
           fi
 
           # Regex-validate every dispatch field before use (ci-cd standard;
-          # staging-track.yml is the reference). digest/migrate_digest must be
+          # platform-infra's staging-track.yml is the reference). digest/migrate_digest must be
           # exact sha256 refs; tag is optional but must stay in the docker tag
           # charset when present.
           if ! printf '%s' "$DIGEST" | grep -qE '^sha256:[0-9a-f]{64}$'; then
@@ -231,10 +231,15 @@ jobs:
         run: |
           helm lint "staging-apps/${APP_NAME}"
 
+      # A release's SHA-tag run merges and deletes this branch moments before
+      # its v<semver> run re-creates it; GitHub can reject that push with a
+      # transient "fatal error in commit_refs_rules" (dispatchr-worker v0.4.19
+      # lost its promote label this way). Retry once after a pause.
       - name: Create PR
         id: create-pr
+        continue-on-error: true
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
-        with:
+        with: &create-pr-inputs
           token: ${{ steps.app-token.outputs.token }}
           # Per-image branch (staging/<app>/<image-short>) so concurrent
           # dispatches for different images in the same app don't race
@@ -258,6 +263,16 @@ jobs:
           labels: staging,auto-merge${{ steps.update.outputs.promote == 'true' && ',promote' || '' }}
           delete-branch: true
 
+      - name: Wait before retrying the PR push
+        if: steps.create-pr.outcome == 'failure'
+        run: sleep 20
+
+      - name: Create PR (retry)
+        id: create-pr-retry
+        if: steps.create-pr.outcome == 'failure'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with: *create-pr-inputs
+
       # One AR push emits an event per tag, and both the git-SHA and the
       # v<semver> dispatch write IDENTICAL digests. If the SHA PR merges
       # first, this (release) run's branch is not ahead of main, create-pr
@@ -271,7 +286,7 @@ jobs:
       # to the prod org, exactly as staging-promote.yml does.
       - name: Generate GitHub App token for production dispatch
         id: promote-token
-        if: steps.update.outputs.promote == 'true' && !steps.create-pr.outputs.pull-request-number
+        if: steps.update.outputs.promote == 'true' && !(steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number)
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
           app-id: ${{ secrets.GITOPS_APP_ID }}
@@ -281,7 +296,7 @@ jobs:
           permission-contents: write # repository_dispatch
 
       - name: Promote directly when the release PR lost the digest race
-        if: steps.update.outputs.promote == 'true' && !steps.create-pr.outputs.pull-request-number
+        if: steps.update.outputs.promote == 'true' && !(steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number)
         env:
           GH_TOKEN: ${{ steps.promote-token.outputs.token }}
           APP_NAME: ${{ github.event.client_payload.app_name }}
@@ -327,10 +342,10 @@ jobs:
           fi
 
       - name: Merge PR
-        if: steps.create-pr.outputs.pull-request-number
+        if: steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number || steps.create-pr-retry.outputs.pull-request-number }}
         run: |
           # Merge directly instead of using --auto. Auto-merge enables
           # the merge but doesn't wait — the job finishes, the

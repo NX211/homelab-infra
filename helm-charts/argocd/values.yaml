@@ -22,8 +22,8 @@ argo-cd:
       # Read-only account for the Port Ocean ArgoCD integration (token minted for
       # it, stored via ESO). Granted role:readonly below — never admin.
       accounts.port-ocean-user: apiKey
-      # Homelab CI (staging-track) reads app status with its own account, so it
-      # has its own audit identity and policy. role:app-status below.
+      # platform-infra's staging-track (in-cluster homelab-staging runner) reads
+      # app status with its own account and policy. role:app-status below.
       accounts.ci-readonly: apiKey
       # Prod Kargo verifies GatherBee staging promotions; reads that one app only.
       accounts.kargo: apiKey

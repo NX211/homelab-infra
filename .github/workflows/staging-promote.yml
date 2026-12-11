@@ -7,8 +7,8 @@ on:
 # Promotion no longer waits for staging to roll out — it dispatches the prod
 # gitops update immediately. The prod PR is created right away (visibility,
 # review window), and gating is handled by the `staging/ok` check_run that
-# platform-infra opens on that PR and homelab-infra's staging-track.yml
-# finalizes once ArgoCD + smoke complete. See staging-track.yml.
+# platform-infra opens on that PR and finalizes from its own staging-track.yml
+# once ArgoCD + smoke complete.
 
 jobs:
   promote:
