@@ -11,9 +11,9 @@
 # account to impersonate, and the path to the projected ServiceAccount token the
 # kubelet rotates. Kyverno's `google` registry credential helper resolves it via
 # Google ADC, which exchanges that token at STS for a ~60-min access token in
-# memory. Nothing is stored, so there is no key to rotate and no expiry window
-# where verification silently starts failing — the alternative (a CronJob writing
-# a bearer token into a Secret) has both.
+# memory. Nothing is stored, so there is no key to rotate. Used by the
+# ClusterPolicies here; the verify-image-signature IVPol cannot use it (see
+# registry-auth-ar-pull.yaml).
 #
 # `homelab-ar-puller` is reused deliberately: it already holds
 # roles/artifactregistry.reader on every project the cluster pulls from, and

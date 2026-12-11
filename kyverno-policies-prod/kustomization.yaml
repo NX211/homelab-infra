@@ -74,3 +74,8 @@ patches:
         value:
           - name: staging-app-namespaces
             expression: request.namespace == 'staging' || request.namespace.endsWith('-staging')
+      # Not prod's `google` provider: see kyverno-policies-business/registry-auth-ar-pull.yaml.
+      - op: replace
+        path: /spec/credentials
+        value:
+          secrets: [kyverno-ar-pull]

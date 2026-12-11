@@ -2,8 +2,9 @@
 # Asserts the rendered kyverno-policies-prod overlay is staging-scoped and Audit:
 # every ClusterPolicy rule is validate-only and matches only Pods in
 # staging/*-staging, and every ImageValidatingPolicy is [Audit], failurePolicy
-# Ignore, with the staging matchCondition. Catches a re-vendored prod file not
-# in resources, or a rule the overlay does not patch.
+# Ignore, with the staging matchCondition and the kyverno-ar-pull credentials.
+# Catches a re-vendored prod file not in resources, or a rule the overlay does
+# not patch.
 set -euo pipefail
 
 dir="$(dirname "$0")/../kyverno-policies-prod"
@@ -40,7 +41,8 @@ bad="$(yq -o=json -I=0 'select(.kind != null)' "$out" | jq -r \
     (if .spec.validationActions != ["Audit"] then "\(.metadata.name): validationActions is not [Audit]" else empty end),
     (if .spec.failurePolicy != "Ignore" then "\(.metadata.name): failurePolicy is not Ignore" else empty end),
     (if .spec.matchConstraints.namespaceSelector != null then "\(.metadata.name): namespaceSelector still set" else empty end),
-    (if [.spec.matchConditions[]?.expression] != [$condition] then "\(.metadata.name): matchConditions is not the staging scope" else empty end)
+    (if [.spec.matchConditions[]?.expression] != [$condition] then "\(.metadata.name): matchConditions is not the staging scope" else empty end),
+    (if .spec.credentials.secrets != ["kyverno-ar-pull"] or ((.spec.credentials.providers // []) | index("google")) then "\(.metadata.name): credentials must be the kyverno-ar-pull secret, not the google provider" else empty end)
   else "\(.kind)/\(.metadata.name): unexpected kind" end')"
 
 if [ -n "$bad" ]; then
