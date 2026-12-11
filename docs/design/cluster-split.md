@@ -343,8 +343,8 @@ cross-referenced, so neither repo depends on the other.
 
 Use `git filter-repo` per path set to preserve history on both sides. The `.github/workflows/`
 split needs care: `gitops-staging-update.yml` and `staging-promote.yml` follow the staging
-estate into the business repo, which means the `GITOPS_APP_ID`, `GITOPS_APP_PRIVATE_KEY`,
-`ARGOCD_API_TOKEN` and `ARGOCD_SERVER_URL` secrets are re-created there and
+estate into the business repo, which means the `GITOPS_APP_ID` and `GITOPS_APP_PRIVATE_KEY`
+secrets are re-created there and
 `STAGING_GITHUB_REPO` in `gitops-trigger`'s values (platform-infra) is re-pointed. **This is
 the one change that can break the promotion path — do it in Phase 4, after the new ArgoCD
 is healthy, and keep the old workflow disabled rather than deleted until a promotion has
@@ -410,8 +410,8 @@ them would make the business cluster read the personal one — the direction §3
 pattern is one pair per cluster, so the business repo grows its own with a `business-k8s`
 state key while `homelab-infra` keeps its.
 
-**Workflow split.** `gitops-staging-update.yml`, `staging-promote.yml` and `staging-track.yml`
-follow the staging estate. The toolchain builds go with `apps/`:
+**Workflow split.** `gitops-staging-update.yml` and `staging-promote.yml` follow the staging
+estate (`staging-track.yml` already lives in platform-infra). The toolchain builds go with `apps/`:
 `build-web-toolchain.yml`, `build-capturly-android-toolchain.yml` and
 `build-allowlist-reconciler.yml`. `build-synapse-s3.yml` stays personal — it builds the
 Matrix image. `trivy.yml` is copied to both.

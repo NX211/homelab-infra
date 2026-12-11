@@ -8,8 +8,8 @@
 # One generator on purpose. Until 2026-10-27 platform-infra's onboard-app.sh
 # carried its own copy of this logic and the two had drifted: this one emitted
 # no probes (the homepage got SSR-rendered on every kubelet tick), no migration
-# image, no env/secrets wiring and no CoreDNS entry, while that one never
-# registered the smoke suite. onboard-app.sh now calls this script.
+# image, no env/secrets wiring and no CoreDNS entry. onboard-app.sh now calls
+# this script.
 #
 # Callers:
 #   - platform-infra scripts/onboard-app.sh (CLI and scaffold lanes) with --no-pr;
@@ -21,7 +21,6 @@
 #   argocd/applications/staging-<name>.yaml
 #   ar-token-refresher/refresher.yaml      SECRETS += gcr-pull-secret-<name>
 #   coredns/configmap.yaml                 NodeHosts += staging.<domain>
-#   .github/workflows/staging-track.yml    SMOKE_REPOS / SMOKE_URLS += <name>
 #
 # Left for a reviewer (cannot be derived): the staging Bitwarden project id, the
 # per-secret UUIDs under externalSecrets.secrets, and the one-time
@@ -30,12 +29,12 @@
 # Usage:
 #   ./scripts/gen-staging-app.sh --name <slug> --domain <domain> \
 #     [--company <display>] [--gcp-project <id>] [--ar-repo <id>] \
-#     [--github-repo <org/repo>] [--health-path /api/health] \
+#     [--health-path /api/health] \
 #     [--next-cache-path /app/apps/web/.next/cache] [--database] \
 #     [--repo-root <path>] [--no-pr]
 set -euo pipefail
 
-NAME="" DOMAIN="" COMPANY="" GCP_PROJECT="" AR_REPO="" GITHUB_REPO=""
+NAME="" DOMAIN="" COMPANY="" GCP_PROJECT="" AR_REPO=""
 HEALTH_PATH="/api/health" NEXT_CACHE_PATH="" DATABASE=false REPO_ROOT="." OPEN_PR=true
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -44,7 +43,6 @@ while [ $# -gt 0 ]; do
     --company)         COMPANY="$2"; shift 2;;
     --gcp-project)     GCP_PROJECT="$2"; shift 2;;
     --ar-repo)         AR_REPO="$2"; shift 2;;
-    --github-repo)     GITHUB_REPO="$2"; shift 2;;
     --health-path)     HEALTH_PATH="$2"; shift 2;;
     --next-cache-path) NEXT_CACHE_PATH="$2"; shift 2;;
     --database)        DATABASE=true; shift;;
@@ -62,10 +60,6 @@ case "$HEALTH_PATH" in /*) ;; *) echo "--health-path must start with /" >&2; exi
 COMPANY="${COMPANY:-$DOMAIN}"
 GCP_PROJECT="${GCP_PROJECT:-$NAME}"
 AR_REPO="${AR_REPO:-$NAME}"
-# The app repo carries the staging smoke suite. Every existing app repo is
-# named after its domain (coreyalan.com, capturly.app, ...); pass --github-repo
-# when the repo breaks that convention (jlshaw.link vs jlshawconsulting.com).
-GITHUB_REPO="${GITHUB_REPO:-Corey-Alan-Consulting/${DOMAIN}}"
 
 # The staging dir/app slug must equal the app NAME: gitops-trigger's
 # staging.appMap values (set by onboard-app.sh) key digest bumps to
@@ -312,41 +306,6 @@ open(f, 'w').write(s)
 print('  updated coredns/configmap.yaml (NodeHosts += %s)' % host)
 PY
 
-# Register the app with the staging smoke suite — without SMOKE_REPOS/SMOKE_URLS
-# entries the staging-track finalizer treats the app as "no smoke tests" and
-# silently skips it forever. Idempotent per map; a missing map WARNs.
-TRACK="${REPO_ROOT}/.github/workflows/staging-track.yml"
-add_smoke_entry() { # add_smoke_entry <map-name> <value>
-  local map="$1" value="$2"
-  local marker="declare -A ${map}=("
-  local entry="            [\"${NAME}\"]=\"${value}\""
-  if [ ! -f "$TRACK" ] || ! grep -qF "$marker" "$TRACK"; then
-    echo "  WARN: '${marker}' not found in .github/workflows/staging-track.yml — add [\"${NAME}\"]=\"${value}\" to ${map} manually." >&2
-    return 0
-  fi
-  if grep -qF "[\"${NAME}\"]=\"${value}\"" "$TRACK"; then
-    return 0 # already registered
-  fi
-  # Insert before the map's closing ")" unless the key already exists in it.
-  awk -v marker="$marker" -v key="[\"${NAME}\"]" -v entry="$entry" '
-    { line = $0 }
-    index(line, marker) { inmap = 1; present = 0 }
-    inmap && index(line, key) { present = 1 }
-    inmap && line ~ /^[[:space:]]*\)[[:space:]]*$/ {
-      if (!present) print entry
-      inmap = 0
-    }
-    { print line }
-  ' "$TRACK" > "${TRACK}.tmp" && mv "${TRACK}.tmp" "$TRACK"
-  if grep -qF "[\"${NAME}\"]=\"${value}\"" "$TRACK"; then
-    echo "  updated .github/workflows/staging-track.yml (${map} += ${NAME})"
-  else
-    echo "  WARN: failed to add ${NAME} to ${map} in staging-track.yml — add it manually." >&2
-  fi
-}
-add_smoke_entry SMOKE_REPOS "$GITHUB_REPO"
-add_smoke_entry SMOKE_URLS "https://staging.${DOMAIN}"
-
 echo "  REQUIRED before first sync: create the staging Bitwarden project + machine-account token, then on the staging cluster:"
 echo "    kubectl -n external-secrets-system create secret generic bitwarden-staging-${NAME}-credentials --from-literal=token=<BWS access token>"
 
@@ -355,7 +314,7 @@ if $OPEN_PR; then
   BRANCH="scaffold/staging-${NAME}"
   git -C "$REPO_ROOT" checkout -b "$BRANCH"
   git -C "$REPO_ROOT" add "staging-apps/${NAME}" "argocd/applications/staging-${NAME}.yaml" \
-    "ar-token-refresher/refresher.yaml" "coredns/configmap.yaml" ".github/workflows/staging-track.yml"
+    "ar-token-refresher/refresher.yaml" "coredns/configmap.yaml"
   git -C "$REPO_ROOT" commit -q -m "feat(staging): add ${NAME} staging environment"
   git -C "$REPO_ROOT" push -u origin "$BRANCH"
   gh pr create --repo NX211/homelab-infra \
