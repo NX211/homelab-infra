@@ -17,11 +17,13 @@ if [ "$listed" != "$vendored" ]; then
   exit 1
 fi
 
-# The overlay replaces the IVPol's matchConditions; refuse to drop prod's own.
-if [ "$(yq '.spec.matchConditions' "$dir/upstream/verify-image-signature-enforce-ivpol.yaml")" != "null" ]; then
-  echo "prod's verify-image-signature-enforce now sets matchConditions; merge them into the overlay patch" >&2
-  exit 1
-fi
+# The overlay replaces each IVPol's matchConditions; refuse to drop prod's own.
+for f in "$dir"/upstream/*.yaml; do
+  if [ "$(yq '.kind' "$f")" = ImageValidatingPolicy ] && [ "$(yq '.spec.matchConditions' "$f")" != "null" ]; then
+    echo "$f now sets matchConditions; merge them into the overlay patch" >&2
+    exit 1
+  fi
+done
 
 out="$(mktemp)"
 trap 'rm -f "$out"' EXIT
@@ -49,6 +51,10 @@ bad="$(yq -o=json -I=0 'select(.kind != null)' "$out" | jq -r \
 if [ -n "$bad" ]; then
   echo "kyverno-policies-prod renders outside the staging scope or modes:" >&2
   echo "$bad" >&2
+  exit 1
+fi
+if [ "$(yq ea '[select(.kind == "ImageValidatingPolicy")] | length' "$out")" -eq 0 ]; then
+  echo "kyverno-policies-prod renders no ImageValidatingPolicy: staging would verify no image signatures" >&2
   exit 1
 fi
 echo "kyverno-policies-prod: $(yq ea '[select(.kind != null)] | length' "$out") policies, all staging-scoped"

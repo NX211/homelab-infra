@@ -1,5 +1,5 @@
 ---
-# Artifact Registry pull secret for the verify-image-signature IVPol
+# Artifact Registry pull secret for the image-signature IVPol
 # (kyverno-policies-prod), from the ESO-minted token
 # (external-secrets-operator/manifests/artifact-registry-generator.yaml).
 #
