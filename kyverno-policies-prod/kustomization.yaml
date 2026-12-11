@@ -71,10 +71,8 @@ patches:
         value:
           - name: staging-app-namespaces
             expression: request.namespace == 'staging' || request.namespace.endsWith('-staging')
-      # Prod's `google` provider breaks here after its first token expires; read
-      # the ESO-refreshed pull secret instead (kyverno-policies-business/registry-auth-ar-pull.yaml).
+      # Not prod's `google` provider: see kyverno-policies-business/registry-auth-ar-pull.yaml.
       - op: replace
         path: /spec/credentials
         value:
-          allowInsecureRegistry: false
           secrets: [kyverno-ar-pull]

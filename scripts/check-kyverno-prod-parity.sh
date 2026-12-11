@@ -2,8 +2,9 @@
 # Asserts the rendered kyverno-policies-prod overlay is staging-scoped and Audit:
 # every ClusterPolicy rule is validate-only and matches only Pods in
 # staging/*-staging, and every ImageValidatingPolicy is [Audit], failurePolicy
-# Ignore, with the staging matchCondition and the kyverno-ar-pull credentials. Catches a re-vendored prod file not
-# in resources, or a rule the overlay does not patch.
+# Ignore, with the staging matchCondition and the kyverno-ar-pull credentials.
+# Catches a re-vendored prod file not in resources, or a rule the overlay does
+# not patch.
 set -euo pipefail
 
 dir="$(dirname "$0")/../kyverno-policies-prod"
