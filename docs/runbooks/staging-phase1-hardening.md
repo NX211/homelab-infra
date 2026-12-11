@@ -16,7 +16,7 @@ Enforce.
 | Pod Security + best-practice policies | **Audit**, cluster-wide | `kyverno-policies` (3.8.2) |
 | Policy Reporter (+ UI) | audit dashboard | `policy-reporter` (3.8.1) |
 | Business supply-chain policies (registry allowlist, cosign verify) | **Audit**, `plane: business` only | `kyverno-policies-business` |
-| Prod's policies (platform-infra `kyverno/policies`, daily re-vendor PR; cosign verify: Audit-cohort policy only, Deny twin not vendored) | **Audit**, `staging` + `*-staging` only | `kyverno-policies-prod` |
+| Prod's policies (platform-infra `kyverno/policies`, daily re-vendor PR; cosign verify: prod's Deny cohort only) | **Audit** (ClusterPolicies), **Deny** (image signatures), `staging` + `*-staging` only | `kyverno-policies-prod` |
 | Tetragon | **observe** | `tetragon` (helm.cilium.io 1.7.0) |
 | Business plane (namespaces, default-deny ingress, AppProject, PriorityClass) | enforced (safe) | `business-plane` |
 

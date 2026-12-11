@@ -3,8 +3,7 @@
 #
 # Daily: re-vendor and open a PR when prod moved. On a PR touching the overlay:
 # fail if the vendored copy differs from prod main, then assert the render is
-# staging-scoped. Only prod's Deny ImageValidatingPolicies are vendored (not its
-# Audit cohort), and no kyverno CLI test files.
+# staging-scoped. Vendored: everything but *-test.yaml and IVPols not [Deny].
 name: Kyverno Prod Parity
 
 on:
@@ -61,13 +60,16 @@ jobs:
           test -n "$files"
           rm -f kyverno-policies-prod/upstream/*.yaml
           for f in $files; do
-            gh api -H 'Accept: application/vnd.github.raw' "$src/$f?ref=$sha" > "kyverno-policies-prod/upstream/$f"
-            grep -q '^kind: ' "kyverno-policies-prod/upstream/$f"
-            # Staging enforces what prod enforces: drop Audit-only IVPol cohorts.
-            if [ "$(yq '.kind' "kyverno-policies-prod/upstream/$f")" = ImageValidatingPolicy ] &&
-              [ "$(yq -o=json -I=0 '.spec.validationActions' "kyverno-policies-prod/upstream/$f")" != '["Deny"]' ]; then
-              rm "kyverno-policies-prod/upstream/$f"
-            fi
+            p="kyverno-policies-prod/upstream/$f"
+            gh api -H 'Accept: application/vnd.github.raw' "$src/$f?ref=$sha" > "$p"
+            grep -q '^kind: ' "$p"
+            # Keep only [Deny] IVPols; prod's Audit cohort stays out.
+            actions="$(yq ea -o=json -I=0 '[select(.kind == "ImageValidatingPolicy") | .spec.validationActions]' "$p")"
+            case "$actions" in
+              '[]'|'[["Deny"]]') ;;
+              '[["Audit"]]') echo "::notice::not vendoring prod's Audit IVPol $f"; rm "$p" ;;
+              *) echo "::error::$f: unexpected IVPol validationActions $actions"; exit 1 ;;
+            esac
           done
           echo "prod_sha=$sha" >> "$GITHUB_ENV"
 
@@ -98,7 +100,7 @@ jobs:
             scope and the ClusterPolicies' Audit mode come from
             `kyverno-policies-prod/kustomization.yaml`.
 
-            If the parity check fails, prod added a policy or rule the overlay does
+            If the parity check fails, prod added, renamed or removed a policy or rule the overlay does
             not cover yet. Fix `kustomization.yaml` in a separate PR to main (this
             branch is rebuilt daily), then re-run this workflow.
 

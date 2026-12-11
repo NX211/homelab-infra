@@ -18,12 +18,11 @@ if [ "$listed" != "$vendored" ]; then
 fi
 
 # The overlay replaces each IVPol's matchConditions; refuse to drop prod's own.
-for f in "$dir"/upstream/*.yaml; do
-  if [ "$(yq '.kind' "$f")" = ImageValidatingPolicy ] && [ "$(yq '.spec.matchConditions' "$f")" != "null" ]; then
-    echo "$f now sets matchConditions; merge them into the overlay patch" >&2
-    exit 1
-  fi
-done
+with_conditions="$(yq ea '[select(.kind == "ImageValidatingPolicy" and .spec.matchConditions != null)] | length' "$dir"/upstream/*.yaml)"
+if [ "$with_conditions" != 0 ]; then
+  echo "an upstream IVPol now sets matchConditions; merge them into the overlay patch" >&2
+  exit 1
+fi
 
 out="$(mktemp)"
 trap 'rm -f "$out"' EXIT
@@ -53,7 +52,8 @@ if [ -n "$bad" ]; then
   echo "$bad" >&2
   exit 1
 fi
-if [ "$(yq ea '[select(.kind == "ImageValidatingPolicy")] | length' "$out")" -eq 0 ]; then
+ivpols="$(yq ea '[select(.kind == "ImageValidatingPolicy")] | length' "$out")"
+if [ "$ivpols" = 0 ] || ! [ "$ivpols" -ge 1 ] 2>/dev/null; then
   echo "kyverno-policies-prod renders no ImageValidatingPolicy: staging would verify no image signatures" >&2
   exit 1
 fi
