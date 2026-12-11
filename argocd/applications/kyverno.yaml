@@ -26,8 +26,8 @@ spec:
     helm:
       valuesObject:
         # Single replica per controller — staging is resource-constrained. The
-        # admission webhook uses failurePolicy per policy; Audit policies never
-        # block, so a brief controller blip cannot wedge deploys.
+        # fail-closed webhooks (the Deny image-signature IVPol among them) block
+        # staging pod creates while the admission controller restarts.
         admissionController:
           replicas: 1
           # Kyverno exposes metrics on :8000 and the Service already exists, but
