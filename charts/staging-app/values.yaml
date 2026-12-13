@@ -115,9 +115,8 @@ ingress:
   ipAllowList:
     enabled: false
     sourceRange: []
-    # ipStrategy is only needed if a proxy/CDN sits in front of Traefik so
-    # the real client IP must be read from X-Forwarded-For. Leave empty
-    # when traffic reaches Traefik directly.
+    # Leave empty: Traefik binds hostPorts and sees the client IP. Behind a proxy, set
+    # ipStrategy.depth only with forwardedHeaders.trustedIPs, or Traefik strips the XFF it reads.
     ipStrategy: {}
     #   depth: 1
     #   excludedIPs: []

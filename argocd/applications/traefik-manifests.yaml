@@ -2,8 +2,7 @@
 # Platform Traefik middlewares (default-headers, compression, rate limits,
 # etc.) referenced by IngressRoutes across the cluster. Kept in their own
 # Application because the `traefik` app installs the upstream chart directly
-# and would prune any extra resources it doesn't ship. See
-# traefik-manifests/middlewares.yaml for the full explanation.
+# and would prune any extra resources it doesn't ship.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
