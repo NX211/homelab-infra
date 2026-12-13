@@ -185,7 +185,7 @@ spec:
           # debian13 base: debian12's libssl3 3.0.18 carries CVE-2026-31789
           # (critical) with no rebuilt distroless image available.
           # renovate: datasource=docker depName=gcr.io/distroless/nodejs22-debian13
-          image: gcr.io/distroless/nodejs22-debian13@sha256:1a4f58226876001beb4167cae60dd69cc8b0517d75f5459ca2072269f54fd3b2
+          image: gcr.io/distroless/nodejs22-debian13@sha256:18cfb30cddc42315df630272b093422e18cc692168fc5c0d46b201a1735c250b
           command: ["/nodejs/bin/node", "/app/server.mjs"]
           ports:
             - containerPort: 8080
