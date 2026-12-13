@@ -1259,12 +1259,32 @@ spec:
                               and resource) to run in; needs to be an existing namespace
                               or else workflow won't start
                             type: string
+                          promise:
+                            description: Settings that apply only to Promise workflows
+                            properties:
+                              pipelineNamespace:
+                                description: Namespace for this type of workflow's
+                                  jobs to run in; overrides config.pipelineNamespace;
+                                  needs to be an existing namespace or else workflow
+                                  won't start
+                                type: string
+                            type: object
                           reconciliationInterval:
                             description: Interval at which all workflows (promise
                               and resource) defined in this Promise are reconciled;
                               if not set, defaults to the platform-wide reconciliation
                               interval
                             type: string
+                          resource:
+                            description: Settings that apply only to resource workflows
+                            properties:
+                              pipelineNamespace:
+                                description: Namespace for this type of workflow's
+                                  jobs to run in; overrides config.pipelineNamespace;
+                                  needs to be an existing namespace or else workflow
+                                  won't start
+                                type: string
+                            type: object
                         type: object
                       promise:
                         description: Pipelines triggered when the Promise itself is
@@ -1535,11 +1555,29 @@ spec:
                           resource) to run in; needs to be an existing namespace or
                           else workflow won't start
                         type: string
+                      promise:
+                        description: Settings that apply only to Promise workflows
+                        properties:
+                          pipelineNamespace:
+                            description: Namespace for this type of workflow's jobs
+                              to run in; overrides config.pipelineNamespace; needs
+                              to be an existing namespace or else workflow won't start
+                            type: string
+                        type: object
                       reconciliationInterval:
                         description: Interval at which all workflows (promise and
                           resource) defined in this Promise are reconciled; if not
                           set, defaults to the platform-wide reconciliation interval
                         type: string
+                      resource:
+                        description: Settings that apply only to resource workflows
+                        properties:
+                          pipelineNamespace:
+                            description: Namespace for this type of workflow's jobs
+                              to run in; overrides config.pipelineNamespace; needs
+                              to be an existing namespace or else workflow won't start
+                            type: string
+                        type: object
                     type: object
                   promise:
                     description: Pipelines triggered when the Promise itself is created,
@@ -2722,7 +2760,7 @@ subjects:
 ---
 apiVersion: v1
 data:
-  PIPELINE_ADAPTER_IMG: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:3a9e9f47cf0d660b6a258db4873618e096456cd9476dcd7ab459e229473139bd
+  PIPELINE_ADAPTER_IMG: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:0725fa2bdfa346222b06bb7f4c9ec804789aba396cdea3d225dd4f21955558aa
 kind: ConfigMap
 metadata:
   labels:
@@ -2814,7 +2852,7 @@ spec:
             configMapKeyRef:
               key: PIPELINE_ADAPTER_IMG
               name: kratix-platform-pipeline-adapter-config
-        image: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:3a9e9f47cf0d660b6a258db4873618e096456cd9476dcd7ab459e229473139bd
+        image: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:0725fa2bdfa346222b06bb7f4c9ec804789aba396cdea3d225dd4f21955558aa
         livenessProbe:
           httpGet:
             path: /healthz
