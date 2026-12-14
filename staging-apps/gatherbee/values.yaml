@@ -47,7 +47,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-web
     pullPolicy: IfNotPresent
-    digest: sha256:137d3b8a5fccebd1623b90214a9e686a776fe41eed94177bae80e241da1d36a1
+    digest: sha256:241271b64f7f6c10b2f4c412ce0dea63e099b9c519e4436ae9d405065578753c
   # Staging nodes cannot pull from Artifact Registry on their own. ESO keeps this
   # secret current (templates/image-pull.yaml); on the ServiceAccount too, so the
   # migrate Job pulls with it.
@@ -111,7 +111,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-web-migrate
-    digest: sha256:aeccea7db8872254d1ab3fdacddb36fde4b67230f8983e6defbede042e43af1f
+    digest: sha256:7a1045947d8abd2c7c4b97c46f26f306d6f16d8f223addeca85e0f433f3915b8
   authRateLimit:
     enabled: true
     paths:
