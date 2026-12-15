@@ -10,6 +10,12 @@ nextjs-app:
   # Every object keeps the integrations-staging name (Service, TLS secret;
   # Port maps reports by this prefix).
   fullnameOverride: integrations-staging
+  # Parked until the first image exists: the chart refuses a workload with no
+  # digest, and the migrate Job and crons need the app. When
+  # gitops-staging-update.yml writes the first digests below, turn
+  # workload.enabled and migration.enabled on and unsuspend the crons.
+  workload:
+    enabled: false
   # Reloader rolls the Deployment when a referenced Secret changes, so a new
   # Bitwarden key reaches the pods without a restart.
   deploymentAnnotations:
@@ -70,7 +76,7 @@ nextjs-app:
   # Prod's routes and schedules (the app's cron-manifest.json), against staging data.
   crons:
     enabled: true
-    suspend: false
+    suspend: true # until the workload is on (see workload above)
     image: curlimages/curl:8.23.0
     baseUrl: http://integrations-staging:3000
     secretName: integrations-staging-secrets
@@ -83,7 +89,7 @@ nextjs-app:
   cloudSQL:
     enabled: false
   migration:
-    enabled: true
+    enabled: false # until the first migrate image exists (see workload above)
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web-migrate
     digest: "" # written by gitops-staging-update.yml
   # Off until the app serves /metrics on 9464 in staging (a PodMonitor with
