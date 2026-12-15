@@ -67,6 +67,7 @@ data:
     10.43.5.100 staging.reggiesbbq.com
     10.43.5.100 app.staging.reggiesbbq.com
     10.43.5.100 staging.gatherbee.org
+    10.43.5.100 staging.integrations.coreyalan.com
     # capturly-live (WebRTC) — split-horizon so the cert-manager HTTP-01
     # self-check reaches Traefik instead of hairpinning to the public IP (the
     # certs were stuck "failed to perform self check … context deadline exceeded").

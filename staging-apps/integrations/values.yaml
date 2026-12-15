@@ -1,0 +1,184 @@
+# integrations.coreyalan.com - Staging Values
+# Same image as prod, rendered by the same chart (nextjs-app, from
+# platform-infra). Differences from prod's helm-charts/integrations values are
+# staging facts: in-cluster Postgres instead of Cloud SQL, Bitwarden instead of
+# GCP Secret Manager, the Uber Eats and DoorDash SANDBOX credentials, an
+# Artifact Registry pull secret, Traefik in `default`, Prometheus Operator
+# instead of Alloy, the reviewer allowlist with the platform-facing paths
+# exempt, and smaller sizes. Modelled on staging-apps/showcase.
+nextjs-app:
+  # Every object keeps the integrations-staging name (Service, TLS secret;
+  # Port maps reports by this prefix).
+  fullnameOverride: integrations-staging
+  # Reloader rolls the Deployment when a referenced Secret changes, so a new
+  # Bitwarden key reaches the pods without a restart.
+  deploymentAnnotations:
+    reloader.stakater.com/auto: "true"
+  image:
+    repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web
+    pullPolicy: IfNotPresent
+    digest: "" # written by gitops-staging-update.yml from the first prod build
+  # ESO keeps this secret current (templates/image-pull.yaml); also on the
+  # ServiceAccount, so the migrate Job pulls with it.
+  imagePullSecrets:
+    - name: gcr-pull-secret-integrations
+  service:
+    type: ClusterIP
+    port: 3000
+    targetPort: 3000
+  ingress:
+    enabled: true
+    host: staging.integrations.coreyalan.com
+    clusterIssuer: letsencrypt-prod
+    middlewares:
+      - name: integrations-staging-ipallowlist
+    # Uber Eats and DoorDash call these from the internet (sandbox webhooks,
+    # DoorDash's menu pull and sold-out polling, OAuth connect callbacks). Each
+    # route authenticates the platform itself (signature, token or OAuth state)
+    # and refuses anything else (design D8). Everything else stays allowlisted.
+    middlewareExemptPaths:
+      - /api/webhooks
+      - /api/doordash
+      - /api/connect
+  # Prod's shape at homelab size.
+  replicaCount: 1
+  # Surge first, so a deploy never removes the only replica before its
+  # replacement is Ready.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 2
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+  resourceQuota:
+    requestsCpu: "2"
+    requestsMemory: 4Gi
+    limitsCpu: "4"
+    limitsMemory: 6Gi
+    pods: "15"
+  # Prod's routes and schedules (the app's cron-manifest.json), against staging data.
+  crons:
+    enabled: true
+    suspend: false
+    image: curlimages/curl:8.23.0
+    baseUrl: http://integrations-staging:3000
+    secretName: integrations-staging-secrets
+    secretTokenKey: CRON_SECRET
+    method: POST
+    backoffLimit: 2
+    jobs:
+      - {name: purge-expired-data, schedule: "15 3 * * *", path: /api/cron/purge-expired-data}
+  # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
+  cloudSQL:
+    enabled: false
+  migration:
+    enabled: true
+    repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web-migrate
+    digest: "" # written by gitops-staging-update.yml
+  # Off until the app serves /metrics on 9464 in staging (a PodMonitor with
+  # nothing listening only produces a permanent TargetDown).
+  metrics:
+    enabled: false
+    scraperNamespace: monitoring
+    podMonitor:
+      enabled: false
+  networkPolicy:
+    ingressControllerNamespace: default
+    # Uber Eats and DoorDash sandbox APIs, Google's token certificates.
+    publicEgress: true
+    additionalEgress:
+      # Postgres (CNPG cluster `postgres` in `default`).
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: default
+            podSelector:
+              matchLabels:
+                cnpg.io/cluster: postgres
+        ports:
+          - protocol: TCP
+            port: 5432
+  serviceAccount:
+    create: true
+    name: integrations-staging
+    annotations:
+      # Before the migrate hook (wave -1), which runs as this ServiceAccount
+      # and pulls with its imagePullSecrets.
+      argocd.argoproj.io/sync-wave: "-5"
+  env:
+    - name: NODE_ENV
+      value: production
+    - name: SENTRY_ENVIRONMENT
+      value: staging
+    # Audience root for every Google ID token callers present (no trailing slash).
+    - name: APP_URL
+      value: https://staging.integrations.coreyalan.com
+    # The provisioning island's account: the only caller of /api/internal/*.
+    - name: PROJECTION_WRITER_SA
+      value: integrations-projection-writer@coreyalan-integrations.iam.gserviceaccount.com
+  envFrom:
+    - secretRef:
+        name: integrations-staging-secrets
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /api/health
+      port: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /api/health
+      port: 3000
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+# --- Staging-only objects (templates/) ---
+bitwarden:
+  projectID: "53a4ddc0-525c-4277-a242-b5210140e555" # Staging - Integrations
+  organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
+  credentialsSecret: bitwarden-staging-integrations-credentials
+# Reviewer IP allowlist. appName MUST equal the StagingSite.infraAppName in
+# coreyalan.com's admin UI.
+ipAllowList:
+  enabled: true
+  appName: integrations
+  sourceRange:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+externalSecrets:
+  secretName: integrations-staging-secrets
+  refreshInterval: 1h
+  secrets:
+    - name: DATABASE_URL
+      key: "" # fill: Staging - Integrations DATABASE_URL, once the staging database exists
+    - name: CRON_SECRET
+      key: f3d8554b-d276-495c-bb16-b52101632561
+    # Uber Eats TESTING app (sandbox).
+    - name: UBER_EATS_CLIENT_ID
+      key: 29da38f0-efd3-4f6b-9b1c-b5210140eaa9
+    - name: UBER_EATS_CLIENT_SECRET
+      key: 29cfe327-12f1-4c90-8ccb-b5210140eb41
+    # DoorDash Marketplace sandbox credential.
+    - name: DOORDASH_DEVELOPER_ID
+      key: ca8841e7-4243-4d2c-9c6d-b5210140ebea
+    - name: DOORDASH_KEY_ID
+      key: bf608ff0-9069-4411-b8a1-b5210140ec86
+    - name: DOORDASH_SIGNING_SECRET
+      key: 6e5cf796-e61f-4778-87d2-b5210140ed24
