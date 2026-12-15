@@ -47,7 +47,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-web
     pullPolicy: IfNotPresent
-    digest: sha256:03fd1711d11b941fdf94af330fa01a57eef254edb7a0f6973c127d900cc5aca7
+    digest: sha256:dfad44c45de80ad7eb1cee8127324e7f761eb9f0c6f3fb0ad1a740f8bd7c9671
   # Staging nodes cannot pull from Artifact Registry on their own. ESO keeps this
   # secret current (templates/image-pull.yaml); on the ServiceAccount too, so the
   # migrate Job pulls with it.
@@ -111,7 +111,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-web-migrate
-    digest: sha256:1dfbc703341d64dc8b49079f63ed67c9938ad51cf26f5c110438b31b538d58b3
+    digest: sha256:1155f78fed0d71630d1a1045fa98f305b8d171adb515f8ac2eec3debc0e729c5
   authRateLimit:
     enabled: true
     paths:
@@ -217,7 +217,7 @@ worker:
   serviceAccountName: gatherbee-worker
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-gatherbee/gatherbee/gatherbee-worker
-    digest: sha256:b870e5d445b2892c7e10c2c9a7a9a5e24a5d5a63217c0c2bf3dc7470e9123ddc
+    digest: sha256:3235e8e0420616c35a46c196e461b1679791e1c6fc6feafa97018a9b30975c11
   workloadIdentity:
     audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
     serviceAccount: gatherbee-worker-stg@coreyalan-gatherbee.iam.gserviceaccount.com
