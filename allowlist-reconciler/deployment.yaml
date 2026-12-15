@@ -51,7 +51,7 @@ spec:
             # Middleware. Each also needs a Role + RoleBinding (rbac.yaml for
             # `staging`, the app's chart otherwise).
             - name: NAMESPACES
-              value: staging,gatherbee-staging,blue-skysolutions-com-staging,reggiesbbq-staging,showcase-staging,capturly-web-staging,jlshaw-link-staging,coreyalan-com-staging,dispatchr-social-staging
+              value: staging,gatherbee-staging,blue-skysolutions-com-staging,reggiesbbq-staging,showcase-staging,integrations-staging,capturly-web-staging,jlshaw-link-staging,coreyalan-com-staging,dispatchr-social-staging
           envFrom:
             - secretRef:
                 name: allowlist-reconciler-secrets
