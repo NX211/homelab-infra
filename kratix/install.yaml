@@ -12,7 +12,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -215,7 +215,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -433,7 +433,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -635,7 +635,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -843,7 +843,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -956,7 +956,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -1119,7 +1119,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -1247,6 +1247,11 @@ spec:
                             description: DryRun configures whether this Promise's
                               resource workflows can be run as a preview.
                             properties:
+                              pipelineNamespace:
+                                description: Namespace for dry-run resource workflow
+                                  jobs to run in; when unset they run in the request's
+                                  namespace; needs to be an existing namespace
+                                type: string
                               supported:
                                 default: false
                                 description: |-
@@ -1415,7 +1420,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     cert-manager.io/inject-ca-from: kratix-platform-system/kratix-platform-serving-cert
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -1446,6 +1451,9 @@ spec:
   - additionalPrinterColumns:
     - jsonPath: .status.status
       name: Status
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
       type: string
     - jsonPath: .status.kind
       name: Kind
@@ -1543,6 +1551,11 @@ spec:
                         description: DryRun configures whether this Promise's resource
                           workflows can be run as a preview.
                         properties:
+                          pipelineNamespace:
+                            description: Namespace for dry-run resource workflow jobs
+                              to run in; when unset they run in the request's namespace;
+                              needs to be an existing namespace
+                            type: string
                           supported:
                             default: false
                             description: |-
@@ -1705,6 +1718,11 @@ spec:
                       state
                     format: date-time
                     type: string
+                  resourcesLastReconciledAtGeneration:
+                    description: The Promise generation for which all resource requests
+                      were last reconciled
+                    format: int64
+                    type: integer
                   status:
                     description: 'Overall status of the Promise: Available or Unavailable'
                     type: string
@@ -1825,7 +1843,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -2028,7 +2046,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -2228,7 +2246,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.16.5
+    controller-gen.kubebuilder.io/version: v0.23.0
   labels:
     app.kubernetes.io/component: kratix-manager
     app.kubernetes.io/instance: kratix-platform
@@ -2760,7 +2778,7 @@ subjects:
 ---
 apiVersion: v1
 data:
-  PIPELINE_ADAPTER_IMG: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:0725fa2bdfa346222b06bb7f4c9ec804789aba396cdea3d225dd4f21955558aa
+  PIPELINE_ADAPTER_IMG: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:0b44e5e82500a9066c414cfaf3bb88c976580723d02f83e1791baddd67526553
 kind: ConfigMap
 metadata:
   labels:
@@ -2852,7 +2870,7 @@ spec:
             configMapKeyRef:
               key: PIPELINE_ADAPTER_IMG
               name: kratix-platform-pipeline-adapter-config
-        image: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:0725fa2bdfa346222b06bb7f4c9ec804789aba396cdea3d225dd4f21955558aa
+        image: syntasso-community.docker.reo.dev/syntasso/kratix-platform@sha256:0b44e5e82500a9066c414cfaf3bb88c976580723d02f83e1791baddd67526553
         livenessProbe:
           httpGet:
             path: /healthz
