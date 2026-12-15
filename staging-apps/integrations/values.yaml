@@ -170,6 +170,9 @@ externalSecrets:
       key: ae787147-1fb5-4a8b-aa78-b52101642e82 # role integrations, database integrations_staging
     - name: CRON_SECRET
       key: f3d8554b-d276-495c-bb16-b52101632561
+    # Server/edge Sentry (integrations-web); the browser DSN is baked in at build.
+    - name: SENTRY_DSN
+      key: a0a9e8cc-b960-4a6f-bfd1-b52101734f3e
     # Uber Eats TESTING app (sandbox).
     - name: UBER_EATS_CLIENT_ID
       key: 29da38f0-efd3-4f6b-9b1c-b5210140eaa9
