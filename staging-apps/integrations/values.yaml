@@ -167,7 +167,7 @@ externalSecrets:
   refreshInterval: 1h
   secrets:
     - name: DATABASE_URL
-      key: "" # fill: Staging - Integrations DATABASE_URL, once the staging database exists
+      key: ae787147-1fb5-4a8b-aa78-b52101642e82 # role integrations, database integrations_staging
     - name: CRON_SECRET
       key: f3d8554b-d276-495c-bb16-b52101632561
     # Uber Eats TESTING app (sandbox).
