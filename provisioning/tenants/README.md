@@ -51,7 +51,6 @@ projects and merges with the list; prefer the list for anything new.
   delete), then drop the dry run. The service keeps its audit history and
   records the deletion with the reconcile's run id.
 - Removing the `integrations` block leaves the service's tenant exactly as it
-  was. Decommission still deletes it there only while the CR lists
-  `integrations` in `spec.islands` (as island-managed CRs do), so revoke first
-  if cutting access is the intent, and keep the islands entry until the tenant
-  is decommissioned.
+  was until the tenant is decommissioned, which still deletes it there (unless
+  the CR's `spec.islands` list leaves `integrations` out). Revoke first if
+  cutting access is the intent.

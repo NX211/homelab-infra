@@ -119,7 +119,7 @@ spec:
                     type: string
                 integrations:
                   type: object
-                  description: Marketplace integrations entitlement (integrations design D6). Presence enables the integrations island, which projects the tenant into the integrations Tier-3 service. platforms [] revokes (data kept, reversible); deleting the tenant's data there is decommission only. Removing the block leaves the service's tenant as it was; decommission still deletes it while spec.islands lists integrations.
+                  description: Marketplace integrations entitlement (integrations design D6). Presence enables the integrations island, which projects the tenant into the integrations Tier-3 service. platforms [] revokes (data kept, reversible); deleting the tenant's data there is decommission only. Removing the block leaves the service's tenant as it was until decommission, which still deletes it.
                   required: [platforms, eventsUrl, callerServiceAccount]
                   properties:
                     platforms:
