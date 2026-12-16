@@ -117,6 +117,26 @@ spec:
                   description: Scope opt-ins beyond the blueprint defaults; the engine filters to its allowlist (webhooks:read, webhooks:write, privacy:erase, showcases:source).
                   items:
                     type: string
+                integrations:
+                  type: object
+                  description: Marketplace integrations entitlement (integrations design D6). Presence enables the integrations island (and, when spec.islands is set, the list must name integrations), which projects the tenant into the integrations Tier-3 service. platforms [] revokes (data kept, reversible); deleting the tenant's data there is decommission only. Removing the block leaves the service's tenant as it was until decommission, which still deletes it unless spec.islands leaves integrations out.
+                  required: [platforms, eventsUrl, callerServiceAccount]
+                  properties:
+                    platforms:
+                      type: array
+                      description: Delivery apps the restaurant may use through the service. Empty revokes.
+                      items:
+                        type: string
+                        enum: [UBER_EATS, DOORDASH]
+                      x-kubernetes-list-type: set
+                    eventsUrl:
+                      type: string
+                      description: The tenant app's event-intake route, where the service pushes order and store events.
+                      pattern: '^https://'
+                    callerServiceAccount:
+                      type: string
+                      description: The Google service account the tenant app calls the service as (one per tenant, design D42).
+                      pattern: '^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$'
                 blueprint:
                   type: string
                   description: Versioned managed-hosting blueprint stamped onto the tenant.
