@@ -75,6 +75,7 @@ spec:
                   us-central1-docker.pkg.dev/platform-infra-prod/* |
                   us-central1-docker.pkg.dev/coreyalan-gatherbee/* |
                   us-central1-docker.pkg.dev/coreyalan-showcase/* |
+                  us-central1-docker.pkg.dev/coreyalan-integrations/* |
                   gcr.io/cloud-sql-connectors/* |
                   curlimages/* | docker.io/curlimages/* |
                   nginxinc/* | docker.io/nginxinc/* |
