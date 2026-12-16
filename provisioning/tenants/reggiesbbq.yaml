@@ -3,8 +3,9 @@
 # restaurant on the integrations service (direct Uber Eats and DoorDash).
 # Their app, site and infrastructure are onboarded outside the reconcile
 # loop, so spec.islands limits it to the integrations projection; domain
-# rides as identity only (tenant id derives from it: reggiesbbq). email is an
-# operator placeholder (spine identity only) until a business contact is set.
+# rides as identity only (tenant id derives from it: reggiesbbq). email is the
+# operator identity the spine anchor is keyed on: keep it as is (changing it
+# leaves the old anchor behind); it is never mailed.
 # Changing the entitlement: README.md. eventsUrl is staging's while the engine
 # projects into staging (INTEGRATIONS_URL, engine.yaml) and moves to the prod
 # host with it (integrations ticket 29); the caller account stays.
