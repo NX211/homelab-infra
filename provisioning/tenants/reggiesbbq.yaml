@@ -1,6 +1,6 @@
 ---
-# reggiesbbq — hand-authored, island-managed (decision Q3), the first
-# restaurant on the integrations service (direct Uber Eats and DoorDash).
+# reggiesbbq — hand-authored, island-managed (decision Q3), a restaurant on
+# the integrations service (direct Uber Eats and DoorDash).
 # Their app, site and infrastructure are onboarded outside the reconcile
 # loop, so spec.islands limits it to the integrations projection; domain
 # rides as identity only (tenant id derives from it: reggiesbbq). email is the
