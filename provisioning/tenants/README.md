@@ -9,7 +9,7 @@ Restate reconcile enact it. Two kinds of file live here:
   short-lived GitHub App token. Do not edit by hand: re-onboarding a client
   overwrites the file.
 - **Island-managed (hand-authored)** — tenants whose app predates the platform
-  (`jlshaw.yaml`, `coreyalan.yaml`): hand-written CRs carrying an `islands:`
+  (`jlshaw.yaml`, `coreyalan.yaml`, `reggiesbbq.yaml`): hand-written CRs carrying an `islands:`
   allowlist. These ARE edited by hand via PR — credential rotation in
   particular (below).
 
@@ -36,3 +36,19 @@ revokes it in the showcase service on the next reconcile.
 
 The legacy single pair (`showcaseCredentialId`/`showcaseCredentialHash`) still
 projects and merges with the list; prefer the list for anything new.
+
+## Changing a restaurant's delivery-app entitlement
+
+`spec.integrations` is what lets a restaurant use the integrations service
+(direct Uber Eats and DoorDash). All changes are PRs to the CR:
+
+- **Grant or narrow**: edit `platforms` (`UBER_EATS`, `DOORDASH`).
+- **Revoke**: `platforms: []`. The service keeps the tenant and its data and
+  refuses it everything; putting platforms back restores it.
+- **Delete its data in the service**: decommission only. Set
+  `decommissioned: true` with `decommissionDryRun: true` first (the Tenant
+  settles on DecommissionPlanned and the island reports what it would
+  delete), then drop the dry run. The service keeps its audit history and
+  records the deletion with the reconcile's run id.
+- Removing the `integrations` block leaves the service's tenant exactly as it
+  was: the island stops touching it. Revoke first if that is the intent.

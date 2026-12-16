@@ -85,6 +85,13 @@ spec:
               value: showcase-projection-writer@coreyalan-showcase.iam.gserviceaccount.com
             - name: SHOWCASE_URL
               value: https://showcase.coreyalan.com
+            # Integrations island (projection writer): same keyless path, its own
+            # writer SA (platform-infra integrations-projection.tf). Staging
+            # until production setup (integrations ticket 29).
+            - name: INTEGRATIONS_WRITER_SA
+              value: integrations-projection-writer@coreyalan-integrations.iam.gserviceaccount.com
+            - name: INTEGRATIONS_URL
+              value: https://staging.integrations.coreyalan.com
             # Error tracking (Port operational_readiness Gold signal). DSN is a
             # public client key; inert until an engine image with the sentry
             # init ships (provisioning-engine#10).
