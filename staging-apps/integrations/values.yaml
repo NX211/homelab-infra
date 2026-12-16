@@ -109,6 +109,8 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 5432
+  # The federated subject is system:serviceaccount:integrations-staging:integrations-staging,
+  # so this name is load-bearing for the event pusher's IAM grant.
   serviceAccount:
     create: true
     name: integrations-staging
@@ -116,6 +118,24 @@ nextjs-app:
       # Before the migrate hook (wave -1), which runs as this ServiceAccount
       # and pulls with its imagePullSecrets.
       argocd.argoproj.io/sync-wave: "-5"
+  extraVolumes:
+    - name: gcp-cred
+      configMap:
+        name: integrations-staging-gcp-cred
+    - name: gcp-sts-token
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
+              expirationSeconds: 3600
+              path: token
+  extraVolumeMounts:
+    - name: gcp-cred
+      mountPath: /etc/gcp
+      readOnly: true
+    - name: gcp-sts-token
+      mountPath: /var/run/secrets/gcp-sts
+      readOnly: true
   env:
     - name: NODE_ENV
       value: production
@@ -127,6 +147,11 @@ nextjs-app:
     # The provisioning island's account: the only caller of /api/internal/*.
     - name: PROJECTION_WRITER_SA
       value: integrations-projection-writer@coreyalan-integrations.iam.gserviceaccount.com
+    # The account events are pushed to tenant apps as (minted keylessly).
+    - name: EVENTS_PUSHER_SA
+      value: integrations-events-stg@coreyalan-integrations.iam.gserviceaccount.com
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      value: /etc/gcp/credential-config.json
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
@@ -149,6 +174,8 @@ nextjs-app:
     timeoutSeconds: 3
     failureThreshold: 3
 # --- Staging-only objects (templates/) ---
+gcpWorkloadIdentity:
+  audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
 bitwarden:
   projectID: "53a4ddc0-525c-4277-a242-b5210140e555" # Staging - Integrations
   organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"

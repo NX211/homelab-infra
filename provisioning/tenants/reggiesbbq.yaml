@@ -8,7 +8,9 @@
 # leaves the old anchor behind); it is never mailed.
 # Changing the entitlement: README.md. eventsUrl is staging's while the engine
 # projects into staging (INTEGRATIONS_URL, engine.yaml) and moves to the prod
-# host with it (integrations ticket 29); the caller account stays.
+# host with it (integrations ticket 29), as does the caller account: the -stg
+# one is staging's only (platform-infra integrations-service-auth.tf), and prod
+# trusts only the prod account.
 apiVersion: platform.coreyalan.com/v1alpha1
 kind: Tenant
 metadata:
@@ -24,4 +26,4 @@ spec:
       - UBER_EATS
       - DOORDASH
     eventsUrl: https://staging.reggiesbbqonline.com/api/integrations/events
-    callerServiceAccount: reggiesbbq-integrations@reggiesbbq.iam.gserviceaccount.com
+    callerServiceAccount: reggiesbbq-integrations-stg@reggiesbbq.iam.gserviceaccount.com
