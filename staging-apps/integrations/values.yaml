@@ -10,12 +10,6 @@ nextjs-app:
   # Every object keeps the integrations-staging name (Service, TLS secret;
   # Port maps reports by this prefix).
   fullnameOverride: integrations-staging
-  # Parked until the first image exists: the chart refuses a workload with no
-  # digest, and the migrate Job and crons need the app. When
-  # gitops-staging-update.yml writes the first digests below, turn
-  # workload.enabled and migration.enabled on and unsuspend the crons.
-  workload:
-    enabled: false
   # Reloader rolls the Deployment when a referenced Secret changes, so a new
   # Bitwarden key reaches the pods without a restart.
   deploymentAnnotations:
@@ -23,7 +17,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web
     pullPolicy: IfNotPresent
-    digest: "sha256:24c0b3253befc0742e1765e3728acb4ba407c10d3187a92f8aefb8c7408eba16" # written by gitops-staging-update.yml from the first prod build
+    digest: "sha256:24c0b3253befc0742e1765e3728acb4ba407c10d3187a92f8aefb8c7408eba16" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -76,7 +70,7 @@ nextjs-app:
   # Prod's routes and schedules (the app's cron-manifest.json), against staging data.
   crons:
     enabled: true
-    suspend: true # until the workload is on (see workload above)
+    suspend: false
     image: curlimages/curl:8.23.0
     baseUrl: http://integrations-staging:3000
     secretName: integrations-staging-secrets
@@ -89,7 +83,7 @@ nextjs-app:
   cloudSQL:
     enabled: false
   migration:
-    enabled: false # until the first migrate image exists (see workload above)
+    enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web-migrate
     digest: "sha256:4c29f7a68955b1c1336df9bd95520823d0590bd159cc7c19d5d9255b1cf93534" # written by gitops-staging-update.yml
   # Off until the app serves /metrics on 9464 in staging (a PodMonitor with
