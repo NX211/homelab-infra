@@ -46,13 +46,15 @@ spec:
           type: RuntimeDefault
       containers:
         - name: engine
-          # Channel-built (Tekton container-build, tag v0.2.x line) — all six
-          # islands (spine/dns/email/app/staging/showcase) with reverse-order
+          # Channel-built (Tekton container-build, v0.3.0) — all seven islands
+          # (spine/dns/email/app/staging/showcase/integrations) with reverse-order
           # TEARDOWN (Registrar zones retained, teardown retries bounded) +
           # reconcile VO + provisionOnboarding + provisionDecommission + GitOps
           # Tenant CR commit. The showcase island projects tenant identity +
           # credential hashes into the showcase Tier-3 service (WIF ->
-          # projection-writer SA; see SHOWCASE_* env below). digest-pinned.
+          # projection-writer SA; see SHOWCASE_* env below), and the integrations
+          # island marketplace entitlement into the integrations service
+          # (INTEGRATIONS_* env). digest-pinned.
           # RE-REGISTER Restate after this syncs (apply
           # examples/restate-register-job.yaml) so the updated handlers are
           # discoverable. The app island also needs a GitHub App (actions:write)
