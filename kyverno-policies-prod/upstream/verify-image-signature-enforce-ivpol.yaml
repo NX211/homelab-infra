@@ -127,6 +127,7 @@ spec:
     - glob: "us-central1-docker.pkg.dev/reggiesbbq/*"
     - glob: "us-central1-docker.pkg.dev/coreyalan-gatherbee/*"
     - glob: "us-central1-docker.pkg.dev/coreyalan-showcase/*"
+    - glob: "us-central1-docker.pkg.dev/coreyalan-integrations/*"
   attestors:
     - name: gha
       cosign:
