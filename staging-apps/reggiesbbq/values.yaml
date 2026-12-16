@@ -166,6 +166,8 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 8333
+  # The federated subject is system:serviceaccount:reggiesbbq-staging:reggiesbbq-app,
+  # so this name is load-bearing for the integrations caller's IAM grant.
   serviceAccount:
     create: true
     name: reggiesbbq-app
@@ -173,11 +175,40 @@ nextjs-app:
       # Before the migrate hook (wave -1), which runs as this ServiceAccount
       # and pulls with its imagePullSecrets.
       argocd.argoproj.io/sync-wave: "-5"
+  extraVolumes:
+    - name: gcp-cred
+      configMap:
+        name: reggiesbbq-staging-gcp-cred
+    - name: gcp-sts-token
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
+              expirationSeconds: 3600
+              path: token
+  extraVolumeMounts:
+    - name: gcp-cred
+      mountPath: /etc/gcp
+      readOnly: true
+    - name: gcp-sts-token
+      mountPath: /var/run/secrets/gcp-sts
+      readOnly: true
   env:
     - name: NODE_ENV
       value: production
     - name: APP_ENV
       value: staging
+    # The integrations service (marketplace direct integrations): its tenant
+    # API, the account Reggie's calls it as, and the only account whose event
+    # pushes Reggie's accepts. ID tokens are minted keylessly (gcp-wif.yaml).
+    - name: INTEGRATIONS_URL
+      value: https://staging.integrations.coreyalan.com
+    - name: INTEGRATIONS_CALLER_SA
+      value: reggiesbbq-integrations-stg@reggiesbbq.iam.gserviceaccount.com
+    - name: INTEGRATIONS_PUSHER_SA
+      value: integrations-events-stg@coreyalan-integrations.iam.gserviceaccount.com
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      value: /etc/gcp/credential-config.json
     # The customer app (on via the business profile) signs in the staging
     # variant of the Android app, not the prod one config-contract.json names.
     # Staging builds are local debug builds (customer-app-release builds only
@@ -260,6 +291,8 @@ nextjs-app:
 # terraform/environments/prod/reggiesbbq-com-dns.tf (homelab IP) plus the
 # split-horizon entry in coredns/configmap.yaml. Each host must also be a
 # *_SITE_URL origin in env above, or the app 404s it.
+gcpWorkloadIdentity:
+  audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
 extraHosts:
   - name: restaurant
     host: staging.reggiesbbq.com
