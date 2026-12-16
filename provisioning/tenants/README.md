@@ -51,4 +51,5 @@ projects and merges with the list; prefer the list for anything new.
   delete), then drop the dry run. The service keeps its audit history and
   records the deletion with the reconcile's run id.
 - Removing the `integrations` block leaves the service's tenant exactly as it
-  was: the island stops touching it. Revoke first if that is the intent.
+  was until the tenant is decommissioned (teardown still deletes it there).
+  Revoke first if cutting access is the intent.
