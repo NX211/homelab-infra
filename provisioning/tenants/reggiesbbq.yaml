@@ -5,12 +5,9 @@
 # loop, so spec.islands limits it to the integrations projection; domain
 # rides as identity only (tenant id derives from it: reggiesbbq). email is an
 # operator placeholder (spine identity only) until a business contact is set.
-#
-# Entitlement (integrations design D6): platforms [] revokes, reversibly;
-# deleting the tenant in the service is decommission only (dry run first).
-# eventsUrl is staging's while the engine projects into staging
-# (INTEGRATIONS_URL, engine.yaml); it moves to the prod host when that flips
-# (integrations ticket 29). The caller account is the same in both.
+# Changing the entitlement: README.md. eventsUrl is staging's while the engine
+# projects into staging (INTEGRATIONS_URL, engine.yaml) and moves to the prod
+# host with it (integrations ticket 29); the caller account stays.
 apiVersion: platform.coreyalan.com/v1alpha1
 kind: Tenant
 metadata:
