@@ -207,6 +207,10 @@ nextjs-app:
       value: reggiesbbq-integrations-stg@reggiesbbq.iam.gserviceaccount.com
     - name: INTEGRATIONS_PUSHER_SA
       value: integrations-events-stg@coreyalan-integrations.iam.gserviceaccount.com
+    # Exactly the eventsUrl provisioning/tenants/reggiesbbq.yaml projects: the
+    # audience every push's token names.
+    - name: INTEGRATIONS_EVENTS_URL
+      value: https://staging.reggiesbbqonline.com/api/webhooks/integrations
     - name: GOOGLE_APPLICATION_CREDENTIALS
       value: /etc/gcp/credential-config.json
     # The customer app (on via the business profile) signs in the staging
