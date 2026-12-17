@@ -10,7 +10,8 @@
 # projects into staging (INTEGRATIONS_URL, engine.yaml) and moves to the prod
 # host with it (integrations ticket 29), as does the caller account: the -stg
 # one is staging's only (platform-infra integrations-service-auth.tf), and prod
-# trusts only the prod account.
+# trusts only the prod account. The path is the app's intake route, served on
+# its primary site (reggiesbbq lib/integrations/config.ts EVENTS_PATH).
 apiVersion: platform.coreyalan.com/v1alpha1
 kind: Tenant
 metadata:
@@ -25,5 +26,5 @@ spec:
     platforms:
       - UBER_EATS
       - DOORDASH
-    eventsUrl: https://staging.reggiesbbqonline.com/api/integrations/events
+    eventsUrl: https://staging.reggiesbbqonline.com/api/webhooks/integrations
     callerServiceAccount: reggiesbbq-integrations-stg@reggiesbbq.iam.gserviceaccount.com
