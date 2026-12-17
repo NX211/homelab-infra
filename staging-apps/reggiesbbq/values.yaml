@@ -54,6 +54,11 @@ nextjs-app:
       - {name: pos-sweeps, schedule: "*/10 * * * *", path: /api/cron/pos-sweeps, method: POST}
       - {name: gift-card-liability, schedule: "15 9 * * *", path: /api/cron/gift-card-liability, method: POST}
       - {name: deliverect-sync, schedule: "*/10 * * * *", path: /api/cron/deliverect-sync, method: POST}
+      # Direct Uber Eats orders (reggiesbbq #270, 0.27.0): retry each due
+      # acceptance until the service takes it or Uber's deadline passes. A
+      # slow run overlapping the next could try one twice (the service
+      # answers a repeat the same), so no retries of the pod itself.
+      - {name: integrations-accept, schedule: "* * * * *", path: /api/cron/integrations-accept, method: POST, backoffLimit: 0}
   image:
     repository: us-central1-docker.pkg.dev/reggiesbbq/reggiesbbq/reggiesbbq-web
     pullPolicy: IfNotPresent
