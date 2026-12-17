@@ -157,6 +157,12 @@ nextjs-app:
     # not read (a 403 before any token is minted).
     - name: GOOGLE_CLOUD_PROJECT
       value: coreyalan-integrations
+    # Turns on job publishing to the staging queue (platform-infra
+    # homelab-wif.tf grants this app's federated principal publisher on it).
+    - name: GCP_PROJECT_ID
+      value: coreyalan-integrations
+    - name: PUBSUB_TOPIC_NAME
+      value: job-queue-staging
     # Uber's sandbox: a webhook whose X-Environment names production is
     # refused (503, so Uber retries it) and reported.
     - name: UBER_EATS_ENVIRONMENT
@@ -183,6 +189,27 @@ nextjs-app:
     timeoutSeconds: 3
     failureThreshold: 3
 # --- Staging-only objects (templates/) ---
+# The job-queue worker: templates/worker.yaml. It shares the web's database
+# login (DATABASE_URL from integrations-staging-secrets).
+worker:
+  enabled: true
+  replicas: 1
+  maxConcurrent: 3
+  gcpProjectId: coreyalan-integrations
+  serviceAccountName: integrations-worker
+  image:
+    repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-worker
+    digest: sha256:b67d34dc38d72f9d580d48aec1ff090b5c01bfb9862094094f609546432bdfcd # integrations@0.8.0; written by gitops-staging-update.yml
+  workloadIdentity:
+    audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
+    serviceAccount: integrations-worker-stg@coreyalan-integrations.iam.gserviceaccount.com
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 gcpWorkloadIdentity:
   audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
 bitwarden:
