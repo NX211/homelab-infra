@@ -152,6 +152,11 @@ nextjs-app:
       value: integrations-events-stg@coreyalan-integrations.iam.gserviceaccount.com
     - name: GOOGLE_APPLICATION_CREDENTIALS
       value: /etc/gcp/credential-config.json
+    # Google's auth library needs a project with this credential type: with
+    # none it looks up the identity pool's project, which this identity may
+    # not read (a 403 before any token is minted).
+    - name: GOOGLE_CLOUD_PROJECT
+      value: coreyalan-integrations
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
