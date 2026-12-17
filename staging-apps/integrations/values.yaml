@@ -244,6 +244,9 @@ externalSecrets:
       key: 29da38f0-efd3-4f6b-9b1c-b5210140eaa9
     - name: UBER_EATS_CLIENT_SECRET
       key: 29cfe327-12f1-4c90-8ccb-b5210140eb41
+    # The Uber app's webhook signing key (Basic HMAC, set in Uber's dashboard).
+    - name: UBER_EATS_WEBHOOK_SIGNING_KEY
+      key: a928c862-de85-46bd-aef2-b52301616cfc
     # DoorDash Marketplace sandbox credential.
     - name: DOORDASH_DEVELOPER_ID
       key: ca8841e7-4243-4d2c-9c6d-b5210140ebea
