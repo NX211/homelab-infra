@@ -79,6 +79,9 @@ nextjs-app:
     backoffLimit: 2
     jobs:
       - {name: purge-expired-data, schedule: "15 3 * * *", path: /api/cron/purge-expired-data}
+      # Every minute: queue again order events still unprocessed while the
+      # platform waits (integrations core platform-events/requeue.ts).
+      - {name: requeue-platform-events, schedule: "* * * * *", path: /api/cron/requeue-platform-events}
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   cloudSQL:
     enabled: false
