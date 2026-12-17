@@ -199,7 +199,7 @@ worker:
   serviceAccountName: integrations-worker
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-worker
-    digest: sha256:b67d34dc38d72f9d580d48aec1ff090b5c01bfb9862094094f609546432bdfcd # integrations@0.8.0; written by gitops-staging-update.yml
+    digest: sha256:8b96cbce371d05abb905373e5cd1fb93d06bb414f8ccb73831dc096f55abf42e # integrations@0.8.0; written by gitops-staging-update.yml
   workloadIdentity:
     audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
     serviceAccount: integrations-worker-stg@coreyalan-integrations.iam.gserviceaccount.com
