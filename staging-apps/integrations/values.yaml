@@ -157,6 +157,10 @@ nextjs-app:
     # not read (a 403 before any token is minted).
     - name: GOOGLE_CLOUD_PROJECT
       value: coreyalan-integrations
+    # Uber's sandbox: a webhook whose X-Environment names production is
+    # refused (503, so Uber retries it) and reported.
+    - name: UBER_EATS_ENVIRONMENT
+      value: sandbox
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
@@ -217,3 +221,6 @@ externalSecrets:
       key: bf608ff0-9069-4411-b8a1-b5210140ec86
     - name: DOORDASH_SIGNING_SECRET
       key: 6e5cf796-e61f-4778-87d2-b5210140ed24
+    # Encrypts platform tokens cached in the database (the shared Uber token).
+    - name: TOKEN_ENCRYPTION_KEY
+      key: 175f64d8-de58-4d41-aaff-b52300d6e700
