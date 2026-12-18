@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+FROM docker.io/library/python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 COPY uploader.py /app/uploader.py
 USER 65532:65532
 ENTRYPOINT ["python3", "-I", "/app/uploader.py"]
