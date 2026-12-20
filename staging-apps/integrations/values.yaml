@@ -82,6 +82,9 @@ nextjs-app:
       # Every minute: queue again order events still unprocessed while the
       # platform waits (integrations core platform-events/requeue.ts).
       - {name: requeue-platform-events, schedule: "* * * * *", path: /api/cron/requeue-platform-events}
+      # Uber Eats connect flow (integrations 0.11.0): sends owed connection
+      # statuses to tenants and rechecks stores still pending.
+      - {name: connections-check, schedule: "*/5 * * * *", path: /api/cron/connections-check}
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   cloudSQL:
     enabled: false
