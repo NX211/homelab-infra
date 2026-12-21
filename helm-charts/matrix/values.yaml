@@ -166,7 +166,7 @@ elementWeb:
 # --------------------------------------------------------------------------
 synapseAdmin:
   enabled: true
-  image: ghcr.io/etkecc/ketesa:v1.5.2
+  image: ghcr.io/etkecc/ketesa:v1.5.3
   host: admin.coreyalan.com
   resources:
     requests:
