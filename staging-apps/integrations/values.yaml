@@ -17,7 +17,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web
     pullPolicy: IfNotPresent
-    digest: "sha256:56f93920a70ffbe29c17c9aa6f4cf68796b40b0623cd2cc5d0abbb7853b05962" # written by gitops-staging-update.yml
+    digest: "sha256:c64143f9679b60deaa9e52cd6cea7cf942b25a33db556c5132925e06a9079663" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -91,7 +91,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web-migrate
-    digest: "sha256:e2d98545f061fae83cfd4e5026e0c43714546ea1bd1f5ba3d9df2a43c259ce8b" # written by gitops-staging-update.yml
+    digest: "sha256:4ccee966a720e4eb1b87ef876532a84526651d522cfc3855b6914b188187be9d" # written by gitops-staging-update.yml
   # Off until the app serves /metrics on 9464 in staging (a PodMonitor with
   # nothing listening only produces a permanent TargetDown).
   metrics:
