@@ -71,7 +71,7 @@ nextjs-app:
   crons:
     enabled: true
     suspend: false
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     baseUrl: http://integrations-staging:3000
     secretName: integrations-staging-secrets
     secretTokenKey: CRON_SECRET
