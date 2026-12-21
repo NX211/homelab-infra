@@ -1,0 +1,20 @@
+# Keyless Google access (minting ID tokens to call the integrations service): the external_account ADC config the
+# app reads through GOOGLE_APPLICATION_CREDENTIALS. Its subject token is the
+# projected ServiceAccount token mounted by nextjs-app.extraVolumes. Direct
+# federation, no impersonation URL: the federated principal
+# system:serviceaccount:reggiesbbq-staging:reggiesbbq-app holds only OpenIdTokenCreator on its account
+# (platform-infra integrations-service-auth.tf), and the app's minter
+# impersonates it (@corey-alan-consulting/partner-auth/mint).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reggiesbbq-staging-gcp-cred
+data:
+  credential-config.json: |
+    {
+      "type": "external_account",
+      "audience": "{{ .Values.gcpWorkloadIdentity.audience }}",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+      "token_url": "https://sts.googleapis.com/v1/token",
+      "credential_source": { "file": "/var/run/secrets/gcp-sts/token", "format": { "type": "text" } }
+    }
