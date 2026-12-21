@@ -17,7 +17,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web
     pullPolicy: IfNotPresent
-    digest: "sha256:ea4696a981c0677b378e453e2ffc527e745d485f730af22738b6cb91127ce475" # written by gitops-staging-update.yml
+    digest: "sha256:56f93920a70ffbe29c17c9aa6f4cf68796b40b0623cd2cc5d0abbb7853b05962" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -82,13 +82,16 @@ nextjs-app:
       # Every minute: queue again order events still unprocessed while the
       # platform waits (integrations core platform-events/requeue.ts).
       - {name: requeue-platform-events, schedule: "* * * * *", path: /api/cron/requeue-platform-events}
+      # Uber Eats connect flow (integrations 0.11.0): sends owed connection
+      # statuses to tenants and rechecks stores still pending.
+      - {name: connections-check, schedule: "*/5 * * * *", path: /api/cron/connections-check}
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   cloudSQL:
     enabled: false
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web-migrate
-    digest: "sha256:3c07f6b87cc0944ae4d4c52929c885eb8a312c6f3fa241c6b65a744c4299bca8" # written by gitops-staging-update.yml
+    digest: "sha256:e2d98545f061fae83cfd4e5026e0c43714546ea1bd1f5ba3d9df2a43c259ce8b" # written by gitops-staging-update.yml
   # Off until the app serves /metrics on 9464 in staging (a PodMonitor with
   # nothing listening only produces a permanent TargetDown).
   metrics:
@@ -202,7 +205,7 @@ worker:
   serviceAccountName: integrations-worker
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-worker
-    digest: sha256:8b96cbce371d05abb905373e5cd1fb93d06bb414f8ccb73831dc096f55abf42e # integrations@0.8.0; written by gitops-staging-update.yml
+    digest: sha256:47a3787b1df65d02fca7cc12d596bba4db197636c984795b3e1cad32be5c3fcd # integrations@0.8.0; written by gitops-staging-update.yml
   workloadIdentity:
     audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
     serviceAccount: integrations-worker-stg@coreyalan-integrations.iam.gserviceaccount.com
