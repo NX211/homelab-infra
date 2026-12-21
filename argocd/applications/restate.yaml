@@ -14,7 +14,7 @@ spec:
   source:
     repoURL: ghcr.io/restatedev
     chart: restate-helm
-    targetRevision: 1.8.1
+    targetRevision: 1.8.2
     helm:
       valuesObject:
         replicaCount: 1
