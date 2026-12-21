@@ -128,6 +128,48 @@ spec:
                       description: Scope opt-ins beyond the blueprint defaults; the engine filters to its allowlist (webhooks:read, webhooks:write, privacy:erase, showcases:source).
                       items:
                         type: string
+                    integrations:
+                      type: object
+                      description: Marketplace integrations entitlement (integrations design D6). Presence enables the integrations island (and, when spec.islands is set, the list must name integrations), which projects the tenant into the integrations Tier-3 service. platforms [] revokes (data kept, reversible; hand-linked stores are unlinked, and linked again on re-grant unless another tenant has claimed them); deleting the tenant's data there is decommission only. Removing the block leaves the service's tenant as it was until decommission, which still deletes it unless spec.islands leaves integrations out.
+                      required: [platforms, eventsUrl, callerServiceAccount]
+                      x-kubernetes-validations:
+                        - rule: "!has(self.stores) || size(self.platforms) == 0 || self.stores.all(s, s.platform in self.platforms)"
+                          message: every store must be on one of the tenant's platforms (a revoke, platforms [], unlinks them)
+                      properties:
+                        platforms:
+                          type: array
+                          description: Delivery apps the restaurant may use through the service. Empty revokes.
+                          maxItems: 2
+                          items:
+                            type: string
+                            enum: [UBER_EATS, DOORDASH]
+                          x-kubernetes-list-type: set
+                        eventsUrl:
+                          type: string
+                          description: The tenant app's event-intake route, where the service pushes order and store events.
+                          pattern: '^https://'
+                        callerServiceAccount:
+                          type: string
+                          description: The Google service account the tenant app calls the service as (one per tenant, design D42).
+                          pattern: '^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$'
+                        stores:
+                          type: array
+                          maxItems: 20
+                          x-kubernetes-list-type: map
+                          x-kubernetes-list-map-keys: [platform, storeId]
+                          description: Platform stores linked by hand (a test store before the owner's connect flow); the service's projected set becomes these, less any the owner connected. No leading or trailing spaces.
+                          items:
+                            type: object
+                            required: [platform, storeId]
+                            properties:
+                              platform:
+                                type: string
+                                enum: [UBER_EATS, DOORDASH]
+                              storeId:
+                                type: string
+                                minLength: 1
+                                maxLength: 128
+                                pattern: '^\S(.*\S)?$'
                     blueprint:
                       type: string
                       description: Versioned managed-hosting blueprint stamped onto the tenant.

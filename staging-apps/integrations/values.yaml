@@ -17,7 +17,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web
     pullPolicy: IfNotPresent
-    digest: "sha256:24c0b3253befc0742e1765e3728acb4ba407c10d3187a92f8aefb8c7408eba16" # written by gitops-staging-update.yml
+    digest: "sha256:56f93920a70ffbe29c17c9aa6f4cf68796b40b0623cd2cc5d0abbb7853b05962" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -79,13 +79,19 @@ nextjs-app:
     backoffLimit: 2
     jobs:
       - {name: purge-expired-data, schedule: "15 3 * * *", path: /api/cron/purge-expired-data}
+      # Every minute: queue again order events still unprocessed while the
+      # platform waits (integrations core platform-events/requeue.ts).
+      - {name: requeue-platform-events, schedule: "* * * * *", path: /api/cron/requeue-platform-events}
+      # Uber Eats connect flow (integrations 0.11.0): sends owed connection
+      # statuses to tenants and rechecks stores still pending.
+      - {name: connections-check, schedule: "*/5 * * * *", path: /api/cron/connections-check}
   # In-cluster Postgres (CNPG default/postgres); DATABASE_URL from Bitwarden.
   cloudSQL:
     enabled: false
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-web-migrate
-    digest: "sha256:4c29f7a68955b1c1336df9bd95520823d0590bd159cc7c19d5d9255b1cf93534" # written by gitops-staging-update.yml
+    digest: "sha256:e2d98545f061fae83cfd4e5026e0c43714546ea1bd1f5ba3d9df2a43c259ce8b" # written by gitops-staging-update.yml
   # Off until the app serves /metrics on 9464 in staging (a PodMonitor with
   # nothing listening only produces a permanent TargetDown).
   metrics:
@@ -109,6 +115,8 @@ nextjs-app:
         ports:
           - protocol: TCP
             port: 5432
+  # The federated subject is system:serviceaccount:integrations-staging:integrations-staging,
+  # so this name is load-bearing for the event pusher's IAM grant.
   serviceAccount:
     create: true
     name: integrations-staging
@@ -116,6 +124,24 @@ nextjs-app:
       # Before the migrate hook (wave -1), which runs as this ServiceAccount
       # and pulls with its imagePullSecrets.
       argocd.argoproj.io/sync-wave: "-5"
+  extraVolumes:
+    - name: gcp-cred
+      configMap:
+        name: integrations-staging-gcp-cred
+    - name: gcp-sts-token
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
+              expirationSeconds: 3600
+              path: token
+  extraVolumeMounts:
+    - name: gcp-cred
+      mountPath: /etc/gcp
+      readOnly: true
+    - name: gcp-sts-token
+      mountPath: /var/run/secrets/gcp-sts
+      readOnly: true
   env:
     - name: NODE_ENV
       value: production
@@ -127,6 +153,26 @@ nextjs-app:
     # The provisioning island's account: the only caller of /api/internal/*.
     - name: PROJECTION_WRITER_SA
       value: integrations-projection-writer@coreyalan-integrations.iam.gserviceaccount.com
+    # The account events are pushed to tenant apps as (minted keylessly).
+    - name: EVENTS_PUSHER_SA
+      value: integrations-events-stg@coreyalan-integrations.iam.gserviceaccount.com
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      value: /etc/gcp/credential-config.json
+    # Google's auth library needs a project with this credential type: with
+    # none it looks up the identity pool's project, which this identity may
+    # not read (a 403 before any token is minted).
+    - name: GOOGLE_CLOUD_PROJECT
+      value: coreyalan-integrations
+    # Turns on job publishing to the staging queue (platform-infra
+    # homelab-wif.tf grants this app's federated principal publisher on it).
+    - name: GCP_PROJECT_ID
+      value: coreyalan-integrations
+    - name: PUBSUB_TOPIC_NAME
+      value: job-queue-staging
+    # Uber's sandbox: a webhook whose X-Environment names production is
+    # refused (503, so Uber retries it) and reported.
+    - name: UBER_EATS_ENVIRONMENT
+      value: sandbox
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
@@ -149,6 +195,29 @@ nextjs-app:
     timeoutSeconds: 3
     failureThreshold: 3
 # --- Staging-only objects (templates/) ---
+# The job-queue worker: templates/worker.yaml. It shares the web's database
+# login (DATABASE_URL from integrations-staging-secrets).
+worker:
+  enabled: true
+  replicas: 1
+  maxConcurrent: 3
+  gcpProjectId: coreyalan-integrations
+  serviceAccountName: integrations-worker
+  image:
+    repository: us-central1-docker.pkg.dev/coreyalan-integrations/integrations/integrations-worker
+    digest: sha256:47a3787b1df65d02fca7cc12d596bba4db197636c984795b3e1cad32be5c3fcd # integrations@0.8.0; written by gitops-staging-update.yml
+  workloadIdentity:
+    audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
+    serviceAccount: integrations-worker-stg@coreyalan-integrations.iam.gserviceaccount.com
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+gcpWorkloadIdentity:
+  audience: //iam.googleapis.com/projects/861533890029/locations/global/workloadIdentityPools/homelab-staging/providers/k3s-oidc
 bitwarden:
   projectID: "53a4ddc0-525c-4277-a242-b5210140e555" # Staging - Integrations
   organizationID: "4650c1c8-8d22-4073-8a7d-b3cf011d5ff2"
@@ -178,6 +247,9 @@ externalSecrets:
       key: 29da38f0-efd3-4f6b-9b1c-b5210140eaa9
     - name: UBER_EATS_CLIENT_SECRET
       key: 29cfe327-12f1-4c90-8ccb-b5210140eb41
+    # The Uber app's webhook signing key (Basic HMAC, set in Uber's dashboard).
+    - name: UBER_EATS_WEBHOOK_SIGNING_KEY
+      key: a928c862-de85-46bd-aef2-b52301616cfc
     # DoorDash Marketplace sandbox credential.
     - name: DOORDASH_DEVELOPER_ID
       key: ca8841e7-4243-4d2c-9c6d-b5210140ebea
@@ -185,3 +257,6 @@ externalSecrets:
       key: bf608ff0-9069-4411-b8a1-b5210140ec86
     - name: DOORDASH_SIGNING_SECRET
       key: 6e5cf796-e61f-4778-87d2-b5210140ed24
+    # Encrypts platform tokens cached in the database (the shared Uber token).
+    - name: TOKEN_ENCRYPTION_KEY
+      key: 175f64d8-de58-4d41-aaff-b52300d6e700

@@ -1,0 +1,30 @@
+---
+# reggiesbbq — hand-authored, island-managed (decision Q3), a restaurant on
+# the integrations service (direct Uber Eats and DoorDash).
+# Their app, site and infrastructure are onboarded outside the reconcile
+# loop, so spec.islands limits it to the integrations projection; domain
+# rides as identity only (tenant id derives from it: reggiesbbq). email is the
+# operator identity the spine anchor is keyed on: keep it as is (changing it
+# leaves the old anchor behind); it is never mailed.
+# Changing the entitlement: README.md. eventsUrl is staging's while the engine
+# projects into staging (INTEGRATIONS_URL, engine.yaml) and moves to the prod
+# host with it (integrations ticket 29), as does the caller account: the -stg
+# one is staging's only (platform-infra integrations-service-auth.tf), and prod
+# trusts only the prod account. The path is the app's intake route, served on
+# its primary site (reggiesbbq lib/integrations/config.ts EVENTS_PATH).
+apiVersion: platform.coreyalan.com/v1alpha1
+kind: Tenant
+metadata:
+  name: reggiesbbq
+  namespace: provisioning
+spec:
+  email: reggiesbbq@coreyalan.com
+  domain: reggiesbbq.com
+  islands:
+    - integrations
+  integrations:
+    platforms:
+      - UBER_EATS
+      - DOORDASH
+    eventsUrl: https://staging.reggiesbbqonline.com/api/webhooks/integrations
+    callerServiceAccount: reggiesbbq-integrations-stg@reggiesbbq.iam.gserviceaccount.com
