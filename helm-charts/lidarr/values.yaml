@@ -3,7 +3,7 @@
 # Image configuration
 image:
   repository: lscr.io/linuxserver/lidarr
-  tag: "3.1.6.5079-ls52"
+  tag: "3.1.6.5079-ls53"
   pullPolicy: IfNotPresent
 
 # Service configuration
@@ -71,7 +71,7 @@ lidatube:
   enabled: true
   image:
     repository: thewicklowwolf/lidatube
-    tag: "0.2.63"
+    tag: "0.2.65"
     pullPolicy: IfNotPresent
   service:
     port: 5000
