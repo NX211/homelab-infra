@@ -18,7 +18,7 @@ images:
     digest: sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
   - name: ghcr.io/nx211/nuclei
     newTag: "3.11.1-templates-10.5.2"
-    digest: sha256:059138c8d2a4688bfaf97cdf80a7023606b124bf6ab2b7886dbb093d2414dadb
+    digest: sha256:76b6a7fdcaa7d7b42cdbcc84ebbb698d474b85639ab73f9e7d2d3940db0f7bf3
   - name: ghcr.io/nx211/scan-uploader
     newTag: "0.3.0"
-    digest: sha256:fd4c669adf3bba049fb9304447880728b4ac34d9afdd886d34d60aa28d8c1807
+    digest: sha256:4ce2e3d3d86236c85b0e8218c74c4cd5a502a7400ec0390d79d49fddc9d5d04b

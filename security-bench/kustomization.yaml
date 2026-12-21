@@ -11,4 +11,4 @@ resources:
 images:
   - name: ghcr.io/nx211/kube-bench
     newTag: "e278a59"
-    digest: sha256:1f5515e0ed68c922e2edd309d571fd9c5a637fc5eb4b752d2d2dc67b590e1da2
+    digest: sha256:9126abefada1bc0384f4bb33db95c8c81eb12a2ed4fbf061d8b22715c5916b5d
