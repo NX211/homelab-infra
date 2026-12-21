@@ -181,7 +181,7 @@ worker:
   serviceAccountName: dispatchr-worker
   image:
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-worker
-    digest: "sha256:44174ae8f0c7b4a88d1142b526cbbf0a25bef15f0811f482414b64c52c7db0b7" # written by gitops-staging-update.yml
+    digest: "sha256:2fc127087c3aa7f6d5adbb8b49a7fbf72ffc6d7e507e9fc25dc90f141b33ee01" # written by gitops-staging-update.yml
   # Added to the web's env. A repeated name breaks the strategic-merge apply,
   # so templates/worker.yaml fails the render on one.
   env:
