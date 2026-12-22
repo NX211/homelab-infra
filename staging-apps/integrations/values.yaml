@@ -276,6 +276,9 @@ externalSecrets:
       key: 80877df0-ce7c-43dd-a869-b5280122b862
     - name: DOORDASH_WEBHOOK_TOKEN_ITEM_POLLING
       key: 2b7c790b-3e3d-48d5-9606-b5280122b8b8
+    # DoorDash's name for our provider, carried in every menu.
+    - name: DOORDASH_PROVIDER_TYPE
+      key: 5ec01fbf-41d8-4f70-8e30-b5280143dda9
     # Encrypts platform tokens cached in the database (the shared Uber token).
     - name: TOKEN_ENCRYPTION_KEY
       key: 175f64d8-de58-4d41-aaff-b52300d6e700
