@@ -173,6 +173,9 @@ nextjs-app:
     # refused (503, so Uber retries it) and reported.
     - name: UBER_EATS_ENVIRONMENT
       value: sandbox
+    # DoorDash's sandbox: its orders are marked tests.
+    - name: DOORDASH_ENVIRONMENT
+      value: sandbox
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
