@@ -173,6 +173,9 @@ nextjs-app:
     # refused (503, so Uber retries it) and reported.
     - name: UBER_EATS_ENVIRONMENT
       value: sandbox
+    # DoorDash's sandbox: its orders are marked tests.
+    - name: DOORDASH_ENVIRONMENT
+      value: sandbox
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
@@ -257,6 +260,25 @@ externalSecrets:
       key: bf608ff0-9069-4411-b8a1-b5210140ec86
     - name: DOORDASH_SIGNING_SECRET
       key: 6e5cf796-e61f-4778-87d2-b5210140ed24
+    # DoorDash sandbox: the owners' sign-in client id, and the Authorization
+    # header set for each webhook in the developer portal.
+    - name: DOORDASH_OAUTH_CLIENT_ID
+      key: d5639160-454d-49af-9703-b528011ab3ee
+    - name: DOORDASH_WEBHOOK_TOKEN_ORDERS
+      key: c67229c2-2f2d-4639-9d49-b5280117cfa8
+    - name: DOORDASH_WEBHOOK_TOKEN_ORDER_CANCELED
+      key: 346139c9-8e01-4572-a63d-b5280117cffc
+    - name: DOORDASH_WEBHOOK_TOKEN_MENU_STATUS
+      key: e1fd2ae0-4212-4275-a666-b5280117d042
+    - name: DOORDASH_WEBHOOK_TOKEN_MENU_REQUEST
+      key: 3344b4c6-97d9-41b8-836a-b5280117d088
+    - name: DOORDASH_WEBHOOK_TOKEN_ONBOARDING_STATUS
+      key: 80877df0-ce7c-43dd-a869-b5280122b862
+    - name: DOORDASH_WEBHOOK_TOKEN_ITEM_POLLING
+      key: 2b7c790b-3e3d-48d5-9606-b5280122b8b8
+    # DoorDash's name for our provider, carried in every menu.
+    - name: DOORDASH_PROVIDER_TYPE
+      key: 5ec01fbf-41d8-4f70-8e30-b5280143dda9
     # Encrypts platform tokens cached in the database (the shared Uber token).
     - name: TOKEN_ENCRYPTION_KEY
       key: 175f64d8-de58-4d41-aaff-b52300d6e700
