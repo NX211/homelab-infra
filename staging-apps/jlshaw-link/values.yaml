@@ -290,3 +290,6 @@ externalSecrets:
       key: 6a032554-d719-416e-befd-b4f8014f8ce1
     - name: CAPTURLY_WEBHOOK_SECRET
       key: c303349d-33a4-4a09-b7ce-b4f8014f8d19
+    # Encrypts stored invoice pay links (@corey-alan-consulting/invoicing 0.2).
+    - name: INVOICE_TOKEN_SECRET
+      key: 4f451abc-b184-47b6-80e8-b52800e0ddec
