@@ -3,7 +3,7 @@ name: integrations-staging
 description: integrations.coreyalan.com - Staging Environment, on prod's nextjs-app chart
 type: application
 version: 1.0.0
-appVersion: "0.12.0"
+appVersion: "0.13.0"
 keywords:
   - integrations
   - nextjs
