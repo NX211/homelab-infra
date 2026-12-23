@@ -78,14 +78,10 @@ misconfigurations:
   - id: KSV-01010
     paths:
       - "tekton/chains/refresher.yaml"
-      - "kyverno-policies-business/registry-auth-adc.yaml"
     statement: >-
-      Both match non-secret text: the chains-token-refresher script's shell
-      identifiers and the '{auths' of the dockerconfigjson it builds at runtime,
-      and the Kyverno external_account ADC's service_account_impersonation_url,
-      which names an account to impersonate and holds no key material (that is
-      why it replaces a banned SA key). Ends if either file gains real key
-      material or the components are retired.
+      Matches non-secret text: the chains-token-refresher script's shell
+      identifiers and the '{auths' of the dockerconfigjson it builds at runtime.
+      Ends if the file gains real key material or the component is retired.
     expired_at: 2027-01-30
   - id: KSV-0036
     paths:
