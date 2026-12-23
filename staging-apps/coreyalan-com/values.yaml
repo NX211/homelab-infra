@@ -160,6 +160,11 @@ nextjs-app:
       value: https://staging.showcase.coreyalan.com
     - name: SHOWCASE_DEMO_HOST
       value: staging-demos.coreyalan.dev
+    # Billing stays shadowed until the Invoice Ninja cutover (C2).
+    - name: BILLING_RECURRING_MODE
+      value: shadow
+    - name: BILLING_SENDING
+      value: "off"
   envFrom:
     - secretRef:
         name: coreyalan-staging-secrets
@@ -265,14 +270,14 @@ externalSecrets:
       key: 602c7d3c-9f0d-4428-ad2f-b4350161f68d
     - name: CONTACT_EMAIL
       key: 890abb9d-886a-4b82-8d47-b4350161f88e
-    # Invoice Ninja
+    # Invoice Ninja (read by the import until the cutover)
     - name: INVOICE_NINJA_API_KEY
       key: bcc38805-7094-4575-9c5f-b4350161fa97
     - name: INVOICE_NINJA_URL
       key: b9c0f3b1-2677-4cd4-9305-b4350161fca6
-    # Sent by Invoice Ninja in each webhook's x-webhook-secret header.
-    - name: INVOICE_NINJA_WEBHOOK_SECRET
-      key: 2a3789f3-a092-48af-a85b-b51301485f25
+    # Encrypts stored invoice pay and accept links; the app refuses to start without it.
+    - name: INVOICE_TOKEN_SECRET
+      key: 40cd59e7-aa42-419c-b2be-b52800e0df39
     # SignWell
     - name: SIGNWELL_API_KEY
       key: 61d75837-9084-4597-a77f-b4350161feaa
