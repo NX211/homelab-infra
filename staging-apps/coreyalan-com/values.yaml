@@ -160,6 +160,11 @@ nextjs-app:
       value: https://staging.showcase.coreyalan.com
     - name: SHOWCASE_DEMO_HOST
       value: staging-demos.coreyalan.dev
+    # Billing stays shadowed until the Invoice Ninja cutover (C2).
+    - name: BILLING_RECURRING_MODE
+      value: shadow
+    - name: BILLING_SENDING
+      value: "off"
   envFrom:
     - secretRef:
         name: coreyalan-staging-secrets
@@ -236,6 +241,13 @@ externalSecrets:
       key: 3f26023c-86f6-4ab6-9d2a-b4350161d9cc
     - name: NEXT_PUBLIC_STRIPE_BYT_PUBLISHABLE_KEY
       key: 1801a09a-fb28-4d66-8f89-b4350161dbd6
+    # Stripe billing account (acct_1R9wYq, test mode) for C1 invoicing
+    - name: STRIPE_BILLING_SECRET_KEY
+      key: 7a215e0f-e71f-4ce7-9f0c-b52901412c8a
+    - name: STRIPE_BILLING_WEBHOOK_SECRET
+      key: aa9832f6-33ac-47f8-a6ce-b5290142150e
+    - name: NEXT_PUBLIC_STRIPE_BILLING_PUBLISHABLE_KEY
+      key: de446998-192a-409c-8dfd-b52901403288
     - name: STRIPE_BYT_PRICE_ID
       key: aba40da6-fcf3-49ee-9e2f-b4350161dde1
     - name: STRIPE_ECOMMERCE_SETUP_PRICE_ID
@@ -273,6 +285,9 @@ externalSecrets:
     # Sent by Invoice Ninja in each webhook's x-webhook-secret header.
     - name: INVOICE_NINJA_WEBHOOK_SECRET
       key: 2a3789f3-a092-48af-a85b-b51301485f25
+    # Encrypts stored invoice pay and accept links; the app refuses to start without it.
+    - name: INVOICE_TOKEN_SECRET
+      key: 40cd59e7-aa42-419c-b2be-b52800e0df39
     # SignWell
     - name: SIGNWELL_API_KEY
       key: 61d75837-9084-4597-a77f-b4350161feaa
