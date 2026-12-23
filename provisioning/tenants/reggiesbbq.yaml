@@ -28,3 +28,7 @@ spec:
       - DOORDASH
     eventsUrl: https://staging.reggiesbbqonline.com/api/webhooks/integrations
     callerServiceAccount: reggiesbbq-integrations-stg@reggiesbbq.iam.gserviceaccount.com
+    # Where the owner lands after connecting Uber Eats or DoorDash: the
+    # Delivery Orders connection route on the primary site (reggiesbbq
+    # app/admin/marketplace/connection/route.ts). Moves with eventsUrl.
+    connectReturnUrl: https://staging.reggiesbbqonline.com/admin/marketplace/connection

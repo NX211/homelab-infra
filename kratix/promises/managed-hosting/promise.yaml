@@ -152,6 +152,10 @@ spec:
                           type: string
                           description: The Google service account the tenant app calls the service as (one per tenant, design D42).
                           pattern: '^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$'
+                        connectReturnUrl:
+                          type: string
+                          description: The tenant app's admin page the owner's browser returns to after connecting a store (exact https URL; the service never takes one from a request). Absent, connecting stores is off for the tenant.
+                          pattern: '^https://'
                         stores:
                           type: array
                           maxItems: 20
