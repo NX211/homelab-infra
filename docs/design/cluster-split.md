@@ -691,17 +691,20 @@ cluster immediately; they do not wait for new hardware.
    attestation itself, under its own ServiceAccount, which cannot read Secrets outside the
    `kyverno` namespace — so a workload's `imagePullSecrets` are invisible to it. Without
    credentials every Artifact Registry image reports `DENIED: Unauthenticated request`,
-   which in a PolicyReport is **indistinguishable from an unsigned image**. It federates
-   through the existing `homelab-staging` pool and impersonates the read-only
-   `homelab-ar-puller`, so nothing is stored: no token at rest, and no refresh that can
-   silently lapse and turn every verification into a false negative.
+   which in a PolicyReport is **indistinguishable from an unsigned image**. It reads AR
+   with `kyverno-ar-pull`, a dockerconfigjson ESO refreshes every 2m from the federated
+   `ar-puller` token (15m life). It first federated in-process through Kyverno's `google`
+   provider, but that token source dies with "context canceled" about an hour after first
+   use (2026-10-07, 2026-12-23; `kyverno-policies-business/registry-auth-ar-pull.yaml`).
+   A stored token can lapse, so `ArtifactRegistryPullCredentialStale` and the
+   ExternalSecret's readiness are what to watch.
 
-   **Final shape.** The narrow glob and the federated credential are both stages, not the
+   **Final shape.** The narrow glob and the stored registry credential are both stages, not the
    destination. Recording the target so the direction stays legible:
 
    | Stage | State | What it unblocks |
    |---|---|---|
-   | 1 — now | Provenance scoped by artifact; Kyverno federates for AR read; Audit | Tekton output is verifiable at all |
+   | 1 — now | Provenance scoped by artifact; Kyverno reads AR with the ESO-refreshed pull secret; Audit | Tekton output is verifiable at all |
    | 2 — next | Every *first-party* image signed, not just Tekton-built. The eight staging AR images are signed by nothing today, which is exactly why the glob must stay narrow. `cosign sign` in the app-repo workflows, mirroring the four that already sign `ghcr.io/nx211/*` | Enforce, and a glob that can widen safely |
    | 3 — end state | **Zot in-cluster** (§6) as the source of truth for internal images | References point in-cluster, so verification needs no external registry credential at all — the problem disappears rather than being solved once per cluster |
 
