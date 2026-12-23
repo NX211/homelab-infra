@@ -241,6 +241,13 @@
         "k3s-io/k3s"
       ],
       "groupName": "k3s"
+    },
+    {
+      "description": "lk-jwt-service 0.11 requires running as a Synapse application service (LIVEKIT_AS_TOKEN/HS_TOKEN + LIVEKIT_HS_SERVER_NAME); our chart runs it standalone and 0.11 crash-looped from 13 Dec. Stay on 0.10.x (0.10.1 carries the RUSTSEC-2026-0650 fix) until the app-service migration lands.",
+      "matchPackageNames": [
+        "ghcr.io/element-hq/lk-jwt-service"
+      ],
+      "allowedVersions": "<0.11.0"
     }
   ]
 }
