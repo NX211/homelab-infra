@@ -248,6 +248,16 @@
         "ghcr.io/element-hq/lk-jwt-service"
       ],
       "allowedVersions": "<0.11.0"
+    },
+    {
+      "description": "Kyverno 1.20 (chart 3.10) stops enforcing legacy kyverno.io policies (ClusterPolicy etc.), and its pre-upgrade hook blocks the sync while any exist: 12 do on staging. Stay on chart 3.9.x until they are migrated to policies.kyverno.io types (https://kyverno.io/docs/guides/migration-to-cel/).",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "kyverno"
+      ],
+      "allowedVersions": "<3.10.0"
     }
   ]
 }
