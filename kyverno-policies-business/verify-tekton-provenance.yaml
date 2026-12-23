@@ -69,13 +69,14 @@ spec:
           # "DENIED: Unauthenticated request", which is indistinguishable from an
           # unsigned image in a PolicyReport.
           #
-          # `google` resolves through Google ADC, pointed by
-          # GOOGLE_APPLICATION_CREDENTIALS at the external_account config in
-          # kyverno-policies-business/registry-auth-adc.yaml — federated, so no
-          # token is ever stored and there is no refresh that can silently lapse.
+          # Not the `google` provider: its token source is built once from the
+          # first admission request's context, so every refresh after the first
+          # ~60-min token fails with "context canceled" until Kyverno restarts
+          # (see registry-auth-ar-pull.yaml). The ESO-refreshed secret is read
+          # per request.
           imageRegistryCredentials:
-            providers:
-              - google
+            secrets:
+              - kyverno-ar-pull
           # Chains signs as one cluster-wide identity — the GCP service account
           # the in-cluster refresher impersonates — NOT the per-build
           # ServiceAccount. Public Fulcio cannot validate this cluster's OIDC

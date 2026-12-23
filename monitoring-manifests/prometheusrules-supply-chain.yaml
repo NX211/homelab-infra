@@ -116,13 +116,15 @@ spec:
               No imageVerify check has passed in 30 minutes while at least one has
               failed. A single unsigned image cannot produce this shape; a
               credentials or registry fault can, and did on 2026-10-07.
-              First action is to restart the admission controller — the known
-              failure is a long-lived pod holding a dead credential context:
-              `kubectl rollout restart deploy/kyverno-admission-controller -n kyverno`.
-              The rollout surges before terminating (maxUnavailable rounds to 0 at
-              1 replica) so it opens no admission gap, even with Fail webhooks.
-              If that does not clear it, verify the credential chain end to end
-              before suspecting any image — see the sibling alert's description.
+              The known cause (2026-10-07, 2026-12-23) was a policy using the
+              `google` provider: its token source dies with "context canceled"
+              about an hour after the first verification, so a restart only buys
+              an hour. Every policy should use `secrets: [kyverno-ar-pull]`
+              (registry-auth-ar-pull.yaml); check that first, then the
+              kyverno-ar-pull ExternalSecret is Ready. A restart
+              (`kubectl rollout restart deploy/kyverno-admission-controller -n kyverno`)
+              surges, so it opens no admission gap. Then verify the credential
+              chain end to end before suspecting any image.
               Runbook: kyverno-policies-business/verify-tekton-provenance.yaml
         - alert: ArtifactRegistryPullCredentialStale
           # Same failure shape, different blast radius: image pulls, not signing.
