@@ -16,7 +16,7 @@ nextjs-app:
     reloader.stakater.com/auto: "true"
   image:
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web
-    digest: "sha256:82e6fd05b76783443d2ae33f09914055e9adc4ce509f94b41c2d1966db6f11fc" # written by gitops-staging-update.yml
+    digest: "sha256:de49c603af3e7728d7f7baa400c882b1337d591467e109c66bd6bbc87ee0b8b5" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -56,7 +56,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/jl-shaw-486618/jlshaw/jlshaw-web-migrate
-    digest: "sha256:1f1a8544c2584d082e3b7176b6b4fee68be314858304887f5fd13eac655c3e55" # written by gitops-staging-update.yml
+    digest: "sha256:835850a98a74f32ad4b6a198a444d8a356858d8dcba2cd1bf6965381fc7175e7" # written by gitops-staging-update.yml
   authRateLimit:
     enabled: true
     paths:
