@@ -176,6 +176,12 @@ nextjs-app:
     # DoorDash's sandbox: its orders are marked tests.
     - name: DOORDASH_ENVIRONMENT
       value: sandbox
+    # The connect sign-in callbacks, registered in each platform's developer
+    # portal; unset, connecting that app's stores stays off.
+    - name: UBER_EATS_REDIRECT_URI
+      value: https://staging.integrations.coreyalan.com/api/connect/uber-eats/callback
+    - name: DOORDASH_REDIRECT_URI
+      value: https://staging.integrations.coreyalan.com/api/connect/doordash/callback
   envFrom:
     - secretRef:
         name: integrations-staging-secrets
