@@ -696,8 +696,8 @@ cluster immediately; they do not wait for new hardware.
    `ar-puller` token (15m life). It first federated in-process through Kyverno's `google`
    provider, but that token source dies with "context canceled" about an hour after first
    use (2026-10-07, 2026-12-23; `kyverno-policies-business/registry-auth-ar-pull.yaml`).
-   A stored token can lapse, so `ArtifactRegistryPullCredentialStale` and the
-   ExternalSecret's readiness are what to watch.
+   A stored token can lapse; nothing scrapes ESO here, so a lapse shows up as
+   `KyvernoImageVerificationSystemicallyFailing` (every check fails, none pass).
 
    **Final shape.** The narrow glob and the stored registry credential are both stages, not the
    destination. Recording the target so the direction stays legible:
