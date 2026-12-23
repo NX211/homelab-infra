@@ -1,9 +1,10 @@
 ---
-# Artifact Registry pull secret for the image-signature IVPol
-# (kyverno-policies-prod), from the ESO-minted token
+# Artifact Registry pull secret for Kyverno's image verification (the
+# image-signature IVPol in kyverno-policies-prod and verify-tekton-provenance
+# here), from the ESO-minted token
 # (external-secrets-operator/manifests/artifact-registry-generator.yaml).
 #
-# The IVPol cannot use the `google` provider here. go-containerregistry's
+# Staging policies cannot use the `google` provider. go-containerregistry's
 # google.Keychain builds its token source once, from the first admission
 # request's context; on this cluster's external_account (STS) credentials every
 # refresh after that first ~60-min token then fails with "context canceled"
@@ -11,7 +12,8 @@
 # does not hit this, so prod keeps `google`.
 #
 # Refreshed every 2m; tokens last 15m. The IVPol is Deny with failurePolicy Fail,
-# so until this Secret exists (fresh bootstrap) staging app pods are denied.
+# so until this Secret exists (fresh bootstrap) staging app pods are denied;
+# verify-tekton-provenance (Audit) only reports failures.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

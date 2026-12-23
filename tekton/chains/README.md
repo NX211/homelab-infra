@@ -132,8 +132,8 @@ To flip it, in one change:
 3. Confirm the failures you see are *missing signature*, not `DENIED:
    Unauthenticated request`. The second means Kyverno's own Artifact Registry
    credential is broken, and in a report the two look the same — enforcing on
-   that would reject every AR image. Kyverno federates for read access; see
-   `kyverno-policies-business/registry-auth-adc.yaml`.
+   that would reject every AR image. Kyverno reads AR with the ESO-refreshed
+   pull secret; see `kyverno-policies-business/registry-auth-ar-pull.yaml`.
 4. Set `validationFailureAction: Enforce` **and** `mutateDigest: true` — Kyverno
    requires `mutateDigest: false` under Audit, so the two move together.
 

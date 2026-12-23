@@ -86,8 +86,9 @@ spec:
               "unverified image".
               To tell them apart, read the controller log rather than the report:
               `kubectl logs -n kyverno deploy/kyverno-admission-controller | grep -i "image verification failed"`.
-              A credentials fault names oauth2/google, STS or iamcredentials — in
-              which case the image is probably fine and the controller is not.
+              A credentials fault names a registry 401, `DENIED: Unauthenticated
+              request`, oauth2/google, STS or iamcredentials — in which case the
+              image is probably fine and the controller is not.
               A real signature failure names the attestor or the digest.
               Confirm independently before touching the build:
               `cosign verify --certificate-identity <signer> --certificate-oidc-issuer <issuer> <image@digest>`.
@@ -115,7 +116,7 @@ spec:
             description: >-
               No imageVerify check has passed in 30 minutes while at least one has
               failed. A single unsigned image cannot produce this shape; a
-              credentials or registry fault can, and did on 2026-10-07.
+              credentials or registry fault can.
               The known cause (2026-10-07, 2026-12-23) was a policy using the
               `google` provider: its token source dies with "context canceled"
               about an hour after the first verification, so a restart only buys
