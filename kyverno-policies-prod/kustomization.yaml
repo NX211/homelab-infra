@@ -6,9 +6,11 @@
 # .github/workflows/kyverno-prod-parity.yml opens a daily re-vendor PR and fails
 # PRs whose copy differs from prod main.
 # Staging differences live here, as patches:
-#   - scope: every rule matches Pods in `staging` and `*-staging` only, so a
-#     namespace created by a future app move is covered with no change here.
-#     By name, because security-scans also carries environment=staging;
+#   - scope: every Pod rule matches Pods in `staging` and `*-staging` only, so
+#     a namespace created by a future app move is covered with no change here.
+#     By name, because security-scans also carries environment=staging.
+#     Policies on cluster-scoped kinds (subject ClusterSecretStore) keep prod's
+#     match: a namespace scope cannot apply to them;
 #   - mode: Audit for the ClusterPolicies, in its own patch so scope survives a
 #     graduation. To give a policy prod's mode once its staging PolicyReports are
 #     clean, narrow that patch's target and relax the Audit assertion in the
@@ -27,6 +29,7 @@ resources:
   - upstream/disallow-privileged-containers.yaml
   - upstream/require-labels.yaml
   - upstream/require-resource-limits.yaml
+  - upstream/require-secret-store-namespaces.yaml
   - upstream/restrict-image-registries.yaml
   - upstream/verify-image-signature-enforce-ivpol.yaml
 
@@ -41,6 +44,7 @@ patches:
   - target:
       group: kyverno.io
       kind: ClusterPolicy
+      annotationSelector: policies.kyverno.io/subject!=ClusterSecretStore
     patch: |-
       - op: replace
         path: /spec/rules/0/match
