@@ -3,7 +3,7 @@
 # Image configuration
 image:
   repository: lscr.io/linuxserver/lidarr
-  tag: "3.1.6.5079-ls53"
+  tag: "3.1.6.5079-ls54"
   pullPolicy: IfNotPresent
 
 # Service configuration
