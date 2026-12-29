@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Asserts the rendered kyverno-policies-prod overlay is staging-scoped: every
 # ClusterPolicy is Audit, validate-only, and matches only Pods in
-# staging/*-staging; every ImageValidatingPolicy keeps prod's [Deny] and
+# staging/*-staging (a ClusterSecretStore policy keeps prod's match); every ImageValidatingPolicy keeps prod's [Deny] and
 # failurePolicy Fail, with the staging matchCondition and the kyverno-ar-pull
 # credentials.
 # Catches a re-vendored prod file not in resources, or a rule the overlay does
@@ -29,13 +29,15 @@ trap 'rm -f "$out"' EXIT
 kubectl kustomize "$dir" > "$out"
 
 scope='{"any":[{"resources":{"kinds":["Pod"],"namespaces":["staging","*-staging"]}}]}'
+# ClusterSecretStore is cluster-scoped, so its policy keeps prod's match.
+store_scope='{"any":[{"resources":{"kinds":["ClusterSecretStore"],"operations":["CREATE","UPDATE"]}}]}'
 condition="request.namespace == 'staging' || request.namespace.endsWith('-staging')"
 
 bad="$(yq -o=json -I=0 'select(.kind != null)' "$out" | jq -r \
-  --argjson scope "$scope" --arg condition "$condition" '
+  --argjson scope "$scope" --argjson store_scope "$store_scope" --arg condition "$condition" '
   if .kind == "ClusterPolicy" then
     (if .spec.validationFailureAction != "Audit" then "\(.metadata.name): validationFailureAction is not Audit" else empty end),
-    (.spec.rules[] | select(.match != $scope) | "\(.name): match is not the staging scope"),
+    (.spec.rules[] | select(.match != $scope and .match != $store_scope) | "\(.name): match is not the staging scope"),
     (.metadata.name as $n | [paths(type == "object") as $q | getpath($q) | to_entries[] | select(.key | test("(?i)failureaction"))][]
       | select((.key | test("Overrides$")) or .value != "Audit") | "\($n): \(.key)=\(.value | tojson) is not Audit"),
     (.spec.rules[] | select(has("mutate") or has("generate") or has("verifyImages")) | "\(.name): changes pods, not validate-only")

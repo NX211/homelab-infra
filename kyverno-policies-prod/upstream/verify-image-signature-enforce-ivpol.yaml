@@ -117,6 +117,10 @@ spec:
             # showcase, graduated 2026-11-02: its deployed images are signed by the
             # shared build workflow and verified in the audit cohort first.
             - showcase
+            # atlantis, graduated 2026-12-14 (X9-7 R1-11). Audit cohort since
+            # 2026-12-10 (background off, so no reports); its image passes both
+            # signer checks on kyverno CLI 1.18.1 and a server dry-run.
+            - atlantis
   matchImageReferences:
     - glob: "us-central1-docker.pkg.dev/corey-alan-prod/*"
     - glob: "us-central1-docker.pkg.dev/jl-shaw-486618/*"
@@ -127,6 +131,7 @@ spec:
     - glob: "us-central1-docker.pkg.dev/reggiesbbq/*"
     - glob: "us-central1-docker.pkg.dev/coreyalan-gatherbee/*"
     - glob: "us-central1-docker.pkg.dev/coreyalan-showcase/*"
+    - glob: "us-central1-docker.pkg.dev/coreyalan-integrations/*"
   attestors:
     - name: gha
       cosign:
@@ -139,6 +144,37 @@ spec:
           # tried and rejected these bundles; we keep online tlog + the 30s
           # webhookConfiguration.timeoutSeconds to stay reliable under fail-closed.
           url: "https://rekor.sigstore.dev"
+    # Platform images are pinned to their own build workflow on main (X9-7 R1-11);
+    # a workflow_dispatch from another branch signs an image this fails.
+    - name: atlantis
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subject: "https://github.com/Corey-Alan-Consulting/platform-infra/.github/workflows/build-atlantis.yml@refs/heads/main"
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+    - name: gitopsTrigger
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subject: "https://github.com/Corey-Alan-Consulting/platform-infra/.github/workflows/build-gitops-trigger.yml@refs/heads/main"
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+    - name: turboCache
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subject: "https://github.com/Corey-Alan-Consulting/platform-infra/.github/workflows/build-turbo-cache.yml@refs/heads/main"
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+  variables:
+    - name: platformImages
+      expression: >-
+        (images.containers + images.initContainers + images.ephemeralContainers)
+          .filter(image, image.contains('/platform-tools/'))
   validations:
     - expression: >-
         images.containers.map(image, verifyImageSignatures(image, [attestors.gha])).all(e, e > 0)
@@ -149,3 +185,10 @@ spec:
     - expression: >-
         images.ephemeralContainers.map(image, verifyImageSignatures(image, [attestors.gha])).all(e, e > 0)
       message: "First-party ephemeralContainer image is not signed by a trusted Corey-Alan-Consulting GitHub Actions workflow."
+    - expression: >-
+        variables.platformImages.all(image,
+          image.matches('/platform-tools/atlantis[:@]') ? verifyImageSignatures(image, [attestors.atlantis]) > 0 :
+          image.matches('/platform-tools/gitops-trigger[:@]') ? verifyImageSignatures(image, [attestors.gitopsTrigger]) > 0 :
+          image.matches('/platform-tools/turborepo-remote-cache[:@]') ? verifyImageSignatures(image, [attestors.turboCache]) > 0 :
+          false)
+      message: "Platform image is not signed by its own build workflow on main in Corey-Alan-Consulting/platform-infra."
