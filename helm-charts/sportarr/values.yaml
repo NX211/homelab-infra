@@ -3,7 +3,7 @@
 # Image configuration
 image:
   repository: sportarr/sportarr
-  tag: "4.1.15.1125"
+  tag: "4.1.18.1128"
   pullPolicy: IfNotPresent
 
 # Service configuration
