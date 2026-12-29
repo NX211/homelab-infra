@@ -15,7 +15,7 @@ spec:
       type: string
       # Node+pnpm pre-baked (apps/build-web-toolchain) so the step runs non-root
       # (no `corepack enable` write to /usr/local). Digest pinned by CI.
-      default: ghcr.io/nx211/build-web-toolchain:0.7.0@sha256:6619a79f99e60b8551cfb75f985be8717a6ce429d26c0ec1cccc811d53d4acda
+      default: ghcr.io/nx211/build-web-toolchain:0.7.0@sha256:cbecc05108751a0e6684b009c750c872f5d5b6e9511039fd1564322e849dc6b9
   workspaces:
     - name: source
     - name: npmrc # configmap: .npmrc pointing at Verdaccio (no token)
