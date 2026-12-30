@@ -1,0 +1,20 @@
+---
+# Loaded by the k3s CoreDNS Deployment from /etc/coredns/custom, so this
+# survives k3s resetting the main Corefile to its stock copy on restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  # Pods search authoritah.com (from the node resolv.conf), so a lookup of
+  # postgres-rw.default.svc.cluster.local also tries
+  # postgres-rw.default.svc.cluster.local.authoritah.com, which went upstream.
+  # When the router's DNS stalled, that wait failed in-cluster names
+  # (2026-11-27, 2026-12-21, 2026-12-30). Answer those here instead.
+  authoritah.server: |
+    cluster.local.authoritah.com:53 {
+        template ANY ANY {
+            rcode NXDOMAIN
+        }
+    }
