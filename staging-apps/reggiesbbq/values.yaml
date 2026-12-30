@@ -203,6 +203,11 @@ nextjs-app:
       value: production
     - name: APP_ENV
       value: staging
+    # Diagnostics for the web pod running out of heap after ~18 h
+    # (REGGIESBBQ-WEB-2F): `kill -USR2 1` writes a heap snapshot to the /tmp
+    # emptyDir. Remove once the leak is found.
+    - name: NODE_OPTIONS
+      value: --heapsnapshot-signal=SIGUSR2 --diagnostic-dir=/tmp
     # The integrations service (marketplace direct integrations): its tenant
     # API, the account Reggie's calls it as, and the only account whose event
     # pushes Reggie's accepts. ID tokens are minted keylessly (gcp-wif.yaml).
