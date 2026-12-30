@@ -58,6 +58,9 @@ nextjs-app:
     enabled: false
   migration:
     enabled: true
+    databaseUrlFrom:
+      secretName: dispatchr-staging-secrets
+      key: DATABASE_URL_MIGRATE
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web-migrate
     digest: "sha256:660d148b58ceeca6d9acbf019860027c4d96bb3de2dc1ff4c81077db729d044a" # written by gitops-staging-update.yml
   networkPolicy:
@@ -229,7 +232,14 @@ externalSecrets:
       key: 60f9375f-eaaa-4915-86d7-b423015fb1d2
     - name: NEXTAUTH_URL
       key: 1f868236-2c5d-4861-82a5-b423016022fa
+    # SEC-024 split, as prod: the web's DATABASE_URL is dispatchr_app, the
+    # worker and crons use DATABASE_URL_WORKER (dispatchr_worker), and only the
+    # migrate Job gets the owner. Roles and grants: db-users.sql.
     - name: DATABASE_URL
+      key: 676770ce-ac84-4148-9cc5-b53001384760
+    - name: DATABASE_URL_WORKER
+      key: e5702add-6f15-4335-ad36-b530013847dc
+    - name: DATABASE_URL_MIGRATE
       key: 888d36e1-8f15-45c0-8b76-b423016055bf
     - name: GOOGLE_CLIENT_ID
       key: 626d1723-4757-4141-b053-b4230161696e
