@@ -302,10 +302,6 @@ externalSecrets:
       key: b510d592-4d08-4212-9b91-b4230189b070
     - name: NEXT_PUBLIC_FIREBASE_VAPID_KEY
       key: 63faee36-631c-4bc2-9b04-b4230189dee8
-    - name: PASSWORDLESS_API_SECRET
-      key: 6323cc14-6317-4036-81b5-b423018a2603
-    - name: NEXT_PUBLIC_PASSWORDLESS_API_KEY
-      key: 69051f41-c4e6-43ec-8e10-b423018a5743
     - name: STRIPE_SECRET_KEY
       key: 396b03bf-8eb4-42bb-95ee-b423018a8d86
     - name: STRIPE_WEBHOOK_SECRET

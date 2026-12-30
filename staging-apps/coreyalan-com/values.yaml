@@ -317,13 +317,6 @@ externalSecrets:
       key: 12010ba1-f519-46c4-8319-b4350162417f
     - name: NEXT_PUBLIC_FIREBASE_VAPID_KEY
       key: ec50d74d-b0f0-4db7-95d0-b4350162442e
-    # Passwordless
-    - name: NEXT_PUBLIC_PASSWORDLESS_API_URL
-      key: 83156522-f92d-4647-bed2-b435016246de
-    - name: NEXT_PUBLIC_PASSWORDLESS_API_KEY
-      key: 167303a5-e337-4243-b3c6-b4350162498c
-    - name: PASSWORDLESS_API_SECRET
-      key: 2f21399a-c1ad-4018-a0c0-b43501624c26
     # Name.com
     - name: NAMECOM_USERNAME
       key: b66cec64-d1d0-4e43-8558-b4350162594c
