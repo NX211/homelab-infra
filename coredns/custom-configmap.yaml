@@ -7,6 +7,9 @@ metadata:
   name: coredns-custom
   namespace: kube-system
 data:
+  # Empty, so the Corefile's *.override import matches a file; without one
+  # CoreDNS logs a warning on every reload check.
+  noop.override: ""
   # Pods search authoritah.com (from the node resolv.conf), so a lookup of
   # postgres-rw.default.svc.cluster.local also tries
   # postgres-rw.default.svc.cluster.local.authoritah.com, which went upstream.
