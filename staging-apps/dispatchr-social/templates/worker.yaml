@@ -6,8 +6,8 @@ Staging facts, each different from prod:
 
   - Pub/Sub is the ISOLATED staging queue, reached keyless through
     templates/gcp-wif.yaml. No Cloud SQL proxy.
-  - DATABASE_URL is the web's, from envFrom: the staging Bitwarden project has
-    no DML-only worker URL (prod's DATABASE_URL_WORKER).
+  - DATABASE_URL is dispatchr_worker (DML-only), from its own Secret, set
+    explicitly so it wins over the web's from envFrom.
   - The crons run cron-runner.ts in the worker image, not prod's curls to
     /api/cron/*: the staging Bitwarden project has no CRON_SECRET.
   - The env, envFrom and GCP volumes are the web's (nextjs-app.env, envFrom,
@@ -29,6 +29,11 @@ securityContext:
 env:
   {{- toYaml (index .Values "nextjs-app" "env") | nindent 2 }}
   {{- toYaml .Values.worker.env | nindent 2 }}
+  - name: DATABASE_URL
+    valueFrom:
+      secretKeyRef:
+        name: {{ .Values.dbSecrets.worker.secretName }}
+        key: DATABASE_URL
 envFrom:
   {{- toYaml (index .Values "nextjs-app" "envFrom") | nindent 2 }}
 resources:

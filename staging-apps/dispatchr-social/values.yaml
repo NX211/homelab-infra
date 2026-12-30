@@ -58,6 +58,9 @@ nextjs-app:
     enabled: false
   migration:
     enabled: true
+    databaseUrlFrom:
+      secretName: dispatchr-staging-db-migrate
+      key: DATABASE_URL
     repository: us-central1-docker.pkg.dev/dispatchr-social/dispatchr-social/dispatchr-web-migrate
     digest: "sha256:660d148b58ceeca6d9acbf019860027c4d96bb3de2dc1ff4c81077db729d044a" # written by gitops-staging-update.yml
   networkPolicy:
@@ -221,6 +224,16 @@ ipAllowList:
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
+# One Secret per database login, each read only by its workload (key
+# DATABASE_URL), so the web never holds the worker or owner URL. Roles and
+# grants: db-users.sql.
+dbSecrets:
+  worker:
+    secretName: dispatchr-staging-db-worker
+    key: e5702add-6f15-4335-ad36-b530013847dc
+  migrate:
+    secretName: dispatchr-staging-db-migrate
+    key: 888d36e1-8f15-45c0-8b76-b423016055bf
 externalSecrets:
   secretName: dispatchr-staging-secrets
   refreshInterval: 1h
@@ -229,8 +242,10 @@ externalSecrets:
       key: 60f9375f-eaaa-4915-86d7-b423015fb1d2
     - name: NEXTAUTH_URL
       key: 1f868236-2c5d-4861-82a5-b423016022fa
+    # SEC-024: the web's login is dispatchr_app (DML-only). The worker and
+    # owner logins live in dbSecrets below, never in this envFrom bundle.
     - name: DATABASE_URL
-      key: 888d36e1-8f15-45c0-8b76-b423016055bf
+      key: 676770ce-ac84-4148-9cc5-b53001384760
     - name: GOOGLE_CLIENT_ID
       key: 626d1723-4757-4141-b053-b4230161696e
     - name: GOOGLE_CLIENT_SECRET
