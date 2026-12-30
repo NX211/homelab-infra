@@ -23,11 +23,15 @@ data:
         }
         prometheus :9153
         forward . /etc/resolv.conf
-        cache 30
+        cache 30 {
+            serve_stale 1h verify
+        }
         loop
         reload
         loadbalance
+        import /etc/coredns/custom/*.override
     }
+    import /etc/coredns/custom/*.server
   NodeHosts: |
     # Node hostnames (also auto-populated by k3s on restart; Argo re-syncs).
     10.20.0.210 greytalon
