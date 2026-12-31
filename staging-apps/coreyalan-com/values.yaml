@@ -107,6 +107,9 @@ nextjs-app:
   env:
     - name: NODE_ENV
       value: production
+    # Audit hash chain: "true" until the history backfill has run.
+    - name: AUDIT_CHAIN_PENDING_BACKFILL
+      value: "true"
     # Runtime base URL read by getAppUrl(); NEXT_PUBLIC_* is build-inlined and
     # ineffective at runtime, so server URLs need this non-public var.
     - name: APP_URL
@@ -381,3 +384,10 @@ externalSecrets:
       key: d2907e72-1c0e-424e-bb86-b5130152262b
     - name: SHOWCASE_WEBHOOK_SECRET
       key: 8957452b-bad3-4ebb-8111-b51301522669
+    # Audit hash chain (staging values; docs/audit-chain.md in the app repo).
+    - name: AUDIT_CHAIN_KEYS
+      key: 988bd4fb-b426-4cc1-a347-b531008027db
+    - name: AUDIT_CHAIN_BACKFILL_KEY
+      key: 8843f055-4f9c-403e-beb9-b531008028f1
+    - name: AUDIT_CHAIN_RECORD
+      key: e53867f7-0aa8-44b5-ad2b-b53100802a00
