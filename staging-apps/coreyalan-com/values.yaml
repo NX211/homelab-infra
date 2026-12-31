@@ -391,3 +391,9 @@ externalSecrets:
       key: 8843f055-4f9c-403e-beb9-b531008028f1
     - name: AUDIT_CHAIN_RECORD
       key: e53867f7-0aa8-44b5-ad2b-b53100802a00
+    # Support ticket replies by email: reply+<token>@<Mailgun sandbox domain>,
+    # routed to staging by the Mailgun route in platform-infra mailgun-routes.tf.
+    - name: SUPPORT_REPLY_TOKEN_SECRET
+      key: ce115353-e8c6-4918-b2ed-b53101512221
+    - name: SUPPORT_REPLY_DOMAIN
+      key: 8568582c-1d0c-42c6-b616-b53101512327
