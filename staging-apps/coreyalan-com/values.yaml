@@ -107,9 +107,6 @@ nextjs-app:
   env:
     - name: NODE_ENV
       value: production
-    # Audit hash chain: "true" until the history backfill has run.
-    - name: AUDIT_CHAIN_PENDING_BACKFILL
-      value: "true"
     # Runtime base URL read by getAppUrl(); NEXT_PUBLIC_* is build-inlined and
     # ineffective at runtime, so server URLs need this non-public var.
     - name: APP_URL
