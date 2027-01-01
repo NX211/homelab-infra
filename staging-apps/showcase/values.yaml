@@ -15,7 +15,7 @@ nextjs-app:
   image:
     repository: us-central1-docker.pkg.dev/coreyalan-showcase/showcase/showcase-web
     pullPolicy: IfNotPresent
-    digest: "sha256:b88698f69e489ad3a3d7cfdc125b7aa039c9ed1dcd5868e135ad2302ef405197" # written by gitops-staging-update.yml
+    digest: "sha256:399938228b0126160ad3fd9512a119d3ff8fe796bec4eb5d986427200a2a7501" # written by gitops-staging-update.yml
   # ESO keeps this secret current (templates/image-pull.yaml); also on the
   # ServiceAccount, so the migrate Job pulls with it.
   imagePullSecrets:
@@ -69,7 +69,7 @@ nextjs-app:
   migration:
     enabled: true
     repository: us-central1-docker.pkg.dev/coreyalan-showcase/showcase/showcase-web-migrate
-    digest: "sha256:13417675190f6c036108c3bfbd7b1b5e2ff3dac5780bfc04f4542bd34313d29b" # written by gitops-staging-update.yml
+    digest: "sha256:8991c713e7a1f2586ecce2eecbfbb89ab8b598c7c0e2aff8f9edb3f017fd122f" # written by gitops-staging-update.yml
   # kube-prometheus-stack scrapes through a PodMonitor; there is no Alloy here.
   # Off until the showcase app serves /metrics on 9464: nothing listens there
   # (connection refused), so the PodMonitor only produced a permanent TargetDown.
