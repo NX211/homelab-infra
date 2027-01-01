@@ -279,10 +279,6 @@ externalSecrets:
       key: c965c083-c305-4bd3-83fe-b4d0016c81e0
     - name: MAILGUN_DOMAIN
       key: e861c923-8cfa-4b87-af8c-b4d0016c827e
-    # A sending key cannot manage webhooks; the reconciler needs an
-    # account-level key, and falls back silently without one.
-    - name: MAILGUN_ADMIN_API_KEY
-      key: 4ea2e55e-8143-43dc-81e1-b4d0016c82fd
     - name: MAILGUN_WEBHOOK_SIGNING_KEY
       key: 89194b6e-6feb-462a-8223-b4d0016c8375
     # Object storage. Same Cloudflare account as production, SEPARATE
