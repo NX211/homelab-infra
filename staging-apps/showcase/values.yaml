@@ -134,9 +134,9 @@ nextjs-app:
       value: staging
     - name: NODE_ENV
       value: production
-    # Audit hash chain: "true" until the history backfill has run.
+    # Audit hash chain: history backfilled 2027-01-01.
     - name: AUDIT_CHAIN_PENDING_BACKFILL
-      value: "true"
+      value: "false"
     - name: NEXT_PUBLIC_APP_URL
       value: https://staging.showcase.coreyalan.com
     - name: GOOGLE_CLOUD_PROJECT
