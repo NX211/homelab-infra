@@ -3,7 +3,7 @@
 # Image configuration
 image:
   repository: ghcr.io/wizarrrr/wizarr
-  tag: "v2026.12.2"
+  tag: "v2027.1.0"
   pullPolicy: IfNotPresent
 
 # Service configuration
