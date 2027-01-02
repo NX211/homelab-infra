@@ -87,7 +87,7 @@ jobs:
           IMAGE_DIGEST: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
         run: cosign sign --yes "$IMAGE_DIGEST"
 
-      - uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4
+      - uses: mikefarah/yq@31b66663d01ca4724e68bead922708b2e7bbbb12 # v4
 
       - name: Pin digest into manifest
         env:

@@ -123,7 +123,7 @@ jobs:
           cosign sign --yes "${ZAP_IMAGE}@${D_ZAP}"
           cosign sign --yes "${KUBE_BENCH_IMAGE}@${D_KUBE_BENCH}"
 
-      - uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4
+      - uses: mikefarah/yq@31b66663d01ca4724e68bead922708b2e7bbbb12 # v4
 
       - name: Pin digests into the kustomization
         env:
