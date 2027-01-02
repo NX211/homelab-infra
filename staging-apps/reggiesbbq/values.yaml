@@ -31,7 +31,6 @@ nextjs-app:
     # curl also retries --max-time timeouts and 5xx, re-firing POST routes.
     retryDelay: 30
     jobs:
-      - {name: reconcile-email-webhooks, schedule: "0 * * * *", path: /api/cron/reconcile-email-webhooks, method: POST}
       - {name: reconcile-stripe-payments, schedule: "*/10 * * * *", path: /api/cron/reconcile-stripe-payments, method: POST}
       - {name: marketing-campaigns, schedule: "*/5 * * * *", path: /api/cron/marketing-campaigns, method: POST}
       - {name: weekly-report, schedule: "0 14 * * 2", path: /api/cron/weekly-report}

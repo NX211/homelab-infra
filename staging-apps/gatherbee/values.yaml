@@ -11,7 +11,7 @@ nextjs-app:
   # allowlist Middleware keep their names, and Port's homelab mapping links
   # Kyverno/Trivy reports to the gatherbee service by this prefix.
   fullnameOverride: gatherbee-staging
-  # Prod's routes and schedules except reconcile-email-webhooks (below), against
+  # Prod's routes and schedules, against
   # staging data and test-mode third parties (Mailgun sandbox, Stripe test,
   # SignWell test mode).
   crons:
@@ -29,8 +29,6 @@ nextjs-app:
     # run holds the app Degraded until a later run succeeds. Not more retries:
     # curl also retries --max-time timeouts and 5xx, re-firing POST routes.
     retryDelay: 30
-    # No reconcile-email-webhooks here: staging sends from a Mailgun sandbox
-    # domain with no real admin key, so it 401'd every hour and never succeeded.
     jobs:
       - {name: waitlist-holds, schedule: "*/15 * * * *", path: /api/cron/waitlist-holds}
       - {name: class-meetings, schedule: "30 3 * * *", path: /api/cron/class-meetings}
